@@ -469,7 +469,7 @@ class ProjectStore(private val context: Context) {
 
     fun restoreSnapshot(id: String, snapId: String): Boolean {
         val dir = safeProjectDir(id) ?: return false
-        if (snapId.contains("..") || snapId.contains("/") || snapId.contains("\")) return false
+        if (snapId.contains("..") || snapId.contains("/") || snapId.contains("\\")) return false
         val snapFile = File(File(snapshotsRoot, id), snapId)
         if (!snapFile.exists()) return false
         val origName = snapId.substringAfter("__", "script.rpy")
@@ -584,34 +584,6 @@ class ProjectStore(private val context: Context) {
                 val f = File(b.dir, rel)
                 if (f.exists()) putZip(zos, rel, f.readBytes())
             }
-            val iconBytes = File(b.dir, "icon.png").takeIf { it.exists() }?.readBytes()
-                ?: try { loadPlayerBytesAsset("default_icon.png") } catch (_: Exception) { null }
-            if (iconBytes != null) putZip(zos, "icon.png", iconBytes)
-            val title = b.meta.optString("title", b.id)
-            val manifest = JSONObject().apply {
-                put("name", title)
-                put("short_name", title.take(16))
-                put("start_url", "./index.html")
-                put("display", "fullscreen")
-                put("orientation", b.meta.optString("orientation", "landscape"))
-                put("background_color", "#000000")
-                put("theme_color", "#006699")
-                if (iconBytes != null) {
-                    put("icons", JSONArray().put(JSONObject().apply {
-                        put("src", "icon.png"); put("sizes", "192x192"); put("type", "image/png")
-                    }))
-                }
-            }.toString(2)
-            putZip(zos, "manifest.json", manifest.toByteArray(Charsets.UTF_8))
-            val swJs = """
-                const CACHE = 'rnpk-$slug-v1';
-                self.addEventListener('install', e => { self.skipWaiting(); });
-                self.addEventListener('fetch', e => {
-                  if (e.request.method !== 'GET') return;
-                  e.respondWith(caches.open(CACHE).then(c => c.match(e.request).then(r => r || fetch(e.request).then(res => { if (res.ok) c.put(e.request, res.clone()); return res; }))));
-                });
-            """.trimIndent() + "\n"
-            putZip(zos, "sw.js", swJs.toByteArray(Charsets.UTF_8))
         }
         return out
     }
@@ -739,6 +711,34 @@ class ProjectStore(private val context: Context) {
                 val f = File(b.dir, rel)
                 if (f.exists()) putZip(zos, rel, f.readBytes())
             }
+            val iconBytes = File(b.dir, "icon.png").takeIf { it.exists() }?.readBytes()
+                ?: try { loadPlayerBytesAsset("default_icon.png") } catch (_: Exception) { null }
+            if (iconBytes != null) putZip(zos, "icon.png", iconBytes)
+            val title = b.meta.optString("title", b.id)
+            val manifest = JSONObject().apply {
+                put("name", title)
+                put("short_name", title.take(16))
+                put("start_url", "./index.html")
+                put("display", "fullscreen")
+                put("orientation", b.meta.optString("orientation", "landscape"))
+                put("background_color", "#000000")
+                put("theme_color", "#006699")
+                if (iconBytes != null) {
+                    put("icons", JSONArray().put(JSONObject().apply {
+                        put("src", "icon.png"); put("sizes", "192x192"); put("type", "image/png")
+                    }))
+                }
+            }.toString(2)
+            putZip(zos, "manifest.json", manifest.toByteArray(Charsets.UTF_8))
+            val swJs = """
+                const CACHE = 'rnpk-$slug-v1';
+                self.addEventListener('install', e => { self.skipWaiting(); });
+                self.addEventListener('fetch', e => {
+                  if (e.request.method !== 'GET') return;
+                  e.respondWith(caches.open(CACHE).then(c => c.match(e.request).then(r => r || fetch(e.request).then(res => { if (res.ok) c.put(e.request, res.clone()); return res; }))));
+                });
+            """.trimIndent() + "\n"
+            putZip(zos, "sw.js", swJs.toByteArray(Charsets.UTF_8))
         }
         return out
     }

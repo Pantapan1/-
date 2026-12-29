@@ -112,7 +112,7 @@ class DesktopPacker(
             DIR="${'$'}(cd "${'$'}(dirname "${'$'}0")" && pwd)"
             mkdir -p "${'$'}HOME/.local/share/applications" "${'$'}HOME/.local/share/icons"
             cp "${'$'}DIR/icon.png" "${'$'}HOME/.local/share/icons/$slug.png" || true
-            sed "s|^Exec=.*|Exec="${'$'}DIR/run.sh"|" "${'$'}DIR/$slug.desktop" > "${'$'}HOME/.local/share/applications/$slug.desktop"
+            sed "s|^Exec=.*|Exec=\"${'$'}DIR/run.sh\"|" "${'$'}DIR/$slug.desktop" > "${'$'}HOME/.local/share/applications/$slug.desktop"
             chmod +x "${'$'}HOME/.local/share/applications/$slug.desktop"
             echo "Ярлык установлен в меню приложений."
         """.trimIndent() + "\n"
