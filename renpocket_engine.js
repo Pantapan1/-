@@ -203,7 +203,11 @@
     "gui.selected_color": "selected_color", "интерфейс.цвет_выбранного": "selected_color",
     "gui.muted_color": "muted_color", "интерфейс.цвет_трека": "muted_color",
     "gui.name_text_color": "name_color", "интерфейс.цвет_имён": "name_color",
-    "gui.about": "about", "настройки.об_игре": "about", "интерфейс.об_игре": "about"
+    "gui.about": "about", "настройки.об_игре": "about", "интерфейс.об_игре": "about",
+    "gui.text_color": "text_color", "интерфейс.цвет_текста": "text_color",
+    "gui.choice_button_text_color": "choice_color", "интерфейс.цвет_выбора": "choice_color",
+    "gui.textbox_height": "textbox_height", "интерфейс.высота_окна": "textbox_height",
+    "gui.dialogue_width": "dialogue_width", "интерфейс.ширина_текста": "dialogue_width"
   };
 
   const SCREEN_NODE_MAP = {
@@ -248,7 +252,16 @@
     "default": "default", "по_умолчанию": "default",
     "modal": "modal", "модальный": "modal",
     "scrollbars": "scrollbars", "полоса": "scrollbars",
-    "max_height": "max_height", "макс_высота": "max_height"
+    "max_height": "max_height", "макс_высота": "max_height",
+    "zoom": "zoom", "масштаб": "zoom",
+    "xzoom": "xzoom", "масштаб_x": "xzoom",
+    "yzoom": "yzoom", "масштаб_y": "yzoom",
+    "alpha": "alpha", "прозрачность": "alpha",
+    "rotate": "rotate", "поворот": "rotate",
+    "fit": "fit", "подгонка": "fit",
+    "blur": "blur", "размытие": "blur",
+    "xflip": "xflip", "отразить_x": "xflip",
+    "yflip": "yflip", "отразить_y": "yflip"
   };
 
   const ATL_PROP_MAP = {
@@ -262,8 +275,86 @@
     "xanchor": "xanchor", "xякорь": "xanchor",
     "yanchor": "yanchor", "yякорь": "yanchor",
     "xoffset": "xoffset", "смещение_x": "xoffset",
-    "yoffset": "yoffset", "смещение_y": "yoffset"
+    "yoffset": "yoffset", "смещение_y": "yoffset",
+    "xzoom": "xzoom", "масштаб_x": "xzoom",
+    "yzoom": "yzoom", "масштаб_y": "yzoom",
+    "xsize": "xsize", "ширина": "xsize",
+    "ysize": "ysize", "высота": "ysize",
+    "blur": "blur", "размытие": "blur",
+    "fit": "fit", "подгонка": "fit",
+    "xflip": "xflip", "отразить_x": "xflip",
+    "yflip": "yflip", "отразить_y": "yflip"
   };
+
+
+  const FIT_MAP = {
+    "cover": "cover", "покрытие": "cover",
+    "contain": "contain", "вписать": "contain",
+    "stretch": "100% 100%", "растянуть": "100% 100%", "fill": "100% 100%",
+    "auto": "auto", "исходный": "auto"
+  };
+
+  function normFit(v) {
+    const k = String(v || "").trim().toLowerCase();
+    return FIT_MAP[k] || "";
+  }
+
+  function normDim(raw, axisBase) {
+    if (raw == null || raw === "") return "";
+    const s = String(raw).trim().toLowerCase();
+    if (!s || s === "auto" || s === "авто") return "";
+    if (s.endsWith("%") || s.endsWith("px") || s.endsWith("vw") || s.endsWith("vh") || s.endsWith("cqw") || s.endsWith("cqh")) return s;
+    const n = parseFloat(s);
+    if (isNaN(n)) return "";
+    if (axisBase && n > 0) return (n / axisBase * 100).toFixed(3) + "%";
+    return n + "px";
+  }
+
+  function normOffset(raw) {
+    if (raw == null || raw === "") return "";
+    const s = String(raw).trim().toLowerCase();
+    if (s.endsWith("%") || s.endsWith("px")) return s;
+    const n = parseFloat(s);
+    return isNaN(n) ? "" : (n + "px");
+  }
+
+  function hasVisualProps(vp) {
+    if (!vp) return false;
+    return Object.keys(vp).some(function (k) { return vp[k] !== null && vp[k] !== undefined && vp[k] !== ""; });
+  }
+
+  function buildVisualTransform(vp, baseTranslateX) {
+    vp = vp || {};
+    const parts = [];
+    const ox = normOffset(vp.xoffset);
+    const oy = normOffset(vp.yoffset);
+    if (baseTranslateX) {
+      const tx = ox ? ("calc(-50% + " + ox + ")") : "-50%";
+      const ty = oy ? oy : "0px";
+      parts.push("translate(" + tx + ", " + ty + ")");
+    } else if (ox || oy) {
+      parts.push("translate(" + (ox || "0px") + ", " + (oy || "0px") + ")");
+    }
+    const z = vp.zoom != null && vp.zoom !== "" ? parseFloat(vp.zoom) : 1;
+    let sx = vp.xzoom != null && vp.xzoom !== "" ? parseFloat(vp.xzoom) : z;
+    let sy = vp.yzoom != null && vp.yzoom !== "" ? parseFloat(vp.yzoom) : z;
+    if (vp.xflip) sx = -Math.abs(sx || 1);
+    if (vp.yflip) sy = -Math.abs(sy || 1);
+    if (!isNaN(sx) && !isNaN(sy) && (sx !== 1 || sy !== 1)) {
+      parts.push(sx === sy ? ("scale(" + sx + ")") : ("scale(" + sx + ", " + sy + ")"));
+    }
+    const rot = vp.rotate != null && vp.rotate !== "" ? parseFloat(vp.rotate) : 0;
+    if (!isNaN(rot) && rot !== 0) parts.push("rotate(" + rot + "deg)");
+    return parts.join(" ");
+  }
+
+  function mergeVisualProps(a, b) {
+    const out = Object.assign({}, a || {});
+    Object.keys(b || {}).forEach(function (k) {
+      if (b[k] !== null && b[k] !== undefined && b[k] !== "") out[k] = b[k];
+    });
+    return out;
+  }
 
   function normPos(p) {
     const k = String(p || "").trim().toLowerCase();
@@ -967,6 +1058,7 @@
     let zorder = null;
     let behind = "";
     const transforms = [];
+    const vp = {};
 
     // Strip trailing clauses repeatedly regardless of order
     let changed = true;
@@ -977,6 +1069,32 @@
         transition = normTrans(m[1]);
         head = head.slice(0, m.index).trim();
         changed = true;
+      } else if ((m = head.match(/\s+(?:zoom|масштаб)\s+(-?[\d.]+)\s*$/))) {
+        vp.zoom = parseFloat(m[1]); head = head.slice(0, m.index).trim(); changed = true;
+      } else if ((m = head.match(/\s+(?:xzoom|масштаб_x)\s+(-?[\d.]+)\s*$/))) {
+        vp.xzoom = parseFloat(m[1]); head = head.slice(0, m.index).trim(); changed = true;
+      } else if ((m = head.match(/\s+(?:yzoom|масштаб_y)\s+(-?[\d.]+)\s*$/))) {
+        vp.yzoom = parseFloat(m[1]); head = head.slice(0, m.index).trim(); changed = true;
+      } else if ((m = head.match(/\s+(?:xsize|ширина)\s+([\d.]+(?:%|px|vw|vh)?)\s*$/))) {
+        vp.xsize = m[1]; head = head.slice(0, m.index).trim(); changed = true;
+      } else if ((m = head.match(/\s+(?:ysize|высота)\s+([\d.]+(?:%|px|vw|vh)?)\s*$/))) {
+        vp.ysize = m[1]; head = head.slice(0, m.index).trim(); changed = true;
+      } else if ((m = head.match(/\s+(?:xoffset|смещение_x)\s+(-?[\d.]+(?:%|px)?)\s*$/))) {
+        vp.xoffset = m[1]; head = head.slice(0, m.index).trim(); changed = true;
+      } else if ((m = head.match(/\s+(?:yoffset|смещение_y)\s+(-?[\d.]+(?:%|px)?)\s*$/))) {
+        vp.yoffset = m[1]; head = head.slice(0, m.index).trim(); changed = true;
+      } else if ((m = head.match(/\s+(?:alpha|прозрачность)\s+([\d.]+)\s*$/))) {
+        vp.alpha = parseFloat(m[1]); head = head.slice(0, m.index).trim(); changed = true;
+      } else if ((m = head.match(/\s+(?:rotate|поворот)\s+(-?[\d.]+)\s*$/))) {
+        vp.rotate = parseFloat(m[1]); head = head.slice(0, m.index).trim(); changed = true;
+      } else if ((m = head.match(/\s+(?:blur|размытие)\s+([\d.]+)\s*$/))) {
+        vp.blur = parseFloat(m[1]); head = head.slice(0, m.index).trim(); changed = true;
+      } else if ((m = head.match(/\s+(?:fit|подгонка)\s+([A-Za-z_\u0400-\u04FF]+)\s*$/))) {
+        vp.fit = normFit(m[1]); head = head.slice(0, m.index).trim(); changed = true;
+      } else if ((m = head.match(/\s+(?:xflip|отразить_x)\s*$/))) {
+        vp.xflip = true; head = head.slice(0, m.index).trim(); changed = true;
+      } else if ((m = head.match(/\s+(?:yflip|отразить_y)\s*$/))) {
+        vp.yflip = true; head = head.slice(0, m.index).trim(); changed = true;
       } else if ((m = head.match(/\s+(?:zorder|порядок)\s+(-?\d+)\s*$/))) {
         zorder = parseInt(m[1], 10);
         head = head.slice(0, m.index).trim();
@@ -999,7 +1117,7 @@
         changed = true;
       }
     }
-    return { head: head, transition: transition, pos: pos, asTag: asTag, zorder: zorder, behind: behind, transforms: transforms };
+    return { head: head, transition: transition, pos: pos, asTag: asTag, zorder: zorder, behind: behind, transforms: transforms, vp: vp };
   }
 
   function parseTransformBlock(lines, startIdx, baseIndent) {
@@ -1035,18 +1153,29 @@
         const parts = mAnim[3].split(/\s+/);
         for (let k = 0; k + 1 < parts.length; k += 2) {
           const pk = ATL_PROP_MAP[parts[k].toLowerCase()];
-          const pv = parseFloat(parts[k + 1]);
-          if (pk && !isNaN(pv)) props[pk] = pv;
+          if (!pk) continue;
+          if (pk === "fit") props[pk] = normFit(parts[k + 1]);
+          else if (pk === "xsize" || pk === "ysize" || pk === "xoffset" || pk === "yoffset") props[pk] = parts[k + 1];
+          else if (pk === "xflip" || pk === "yflip") props[pk] = /^(true|истина|1)$/i.test(parts[k + 1]);
+          else {
+            const pv = parseFloat(parts[k + 1]);
+            if (!isNaN(pv)) props[pk] = pv;
+          }
         }
         steps.push({ type: "anim", easing: (mAnim[1] === "linear" || mAnim[1] === "плавно") ? "linear" : "ease", dur: parseFloat(mAnim[2]), props: props });
         i++;
         continue;
       }
-      // Static property assignment: alpha 0.5 / zoom 1.2
-      const mProp = t.match(/^([A-Za-z_\u0400-\u04FF]+)\s+(-?[\d.]+)$/);
+      // Static property assignment: alpha 0.5 / zoom 1.2 / xsize 50% / fit contain / xflip True
+      const mProp = t.match(/^([A-Za-z_\u0400-\u04FF]+)(?:\s+(.+))?$/);
       if (mProp && ATL_PROP_MAP[mProp[1].toLowerCase()]) {
+        const pk = ATL_PROP_MAP[mProp[1].toLowerCase()];
+        const rawV = (mProp[2] || "").trim();
         const p = {};
-        p[ATL_PROP_MAP[mProp[1].toLowerCase()]] = parseFloat(mProp[2]);
+        if (pk === "fit") p[pk] = normFit(rawV);
+        else if (pk === "xsize" || pk === "ysize" || pk === "xoffset" || pk === "yoffset") p[pk] = rawV;
+        else if (pk === "xflip" || pk === "yflip") p[pk] = !rawV || /^(true|истина|1)$/i.test(rawV);
+        else { const nv = parseFloat(rawV); if (!isNaN(nv)) p[pk] = nv; }
         steps.push({ type: "set", props: p });
       }
       i++;
@@ -1151,6 +1280,7 @@
   function parseScriptFiles(fileMap) {
     const characters = {};
     const images = {};
+    const imageProps = {};
     const layeredImages = {};
     const defaults = {};
     const transforms = {};
@@ -1208,6 +1338,7 @@
       });
 
       let currentGlobalLabel = "";
+      let currentInitOffset = 0;
 
       function parseBlock(startIdx, minIndent, blockLabel) {
         const stmts = [];
@@ -1224,11 +1355,13 @@
 
           // init [offset] [priority]:
           if (ln.indent === 0 && /^(?:init|инит)\s+(?:offset|сдвиг)\s*=?\s*(-?\d+)/.test(t)) {
+            const mo = t.match(/(-?\d+)/);
+            currentInitOffset = mo ? parseInt(mo[1], 10) : 0;
             i++; continue;
           }
           if (ln.indent === 0 && /^(?:init|инит)(?:\s+(-?\d+))?(?:\s+(?:python|питон))?\s*:/.test(t)) {
             const mi = t.match(/^(?:init|инит)(?:\s+(-?\d+))?(\s+(?:python|питон))?\s*:/);
-            const prio = mi[1] ? parseInt(mi[1], 10) : 0;
+            const prio = (mi[1] ? parseInt(mi[1], 10) : 0) + currentInitOffset;
             const isPy = Boolean(mi[2]);
             const bi = ln.indent;
             i++;
@@ -1290,9 +1423,18 @@
               const rhs = mImg[2].trim();
               if (rhs[0] === '"' || rhs[0] === "'") {
                 const q = readQuoted(rhs, 0);
-                if (q) images[key] = q.value;
+                if (q) {
+                  images[key] = q.value;
+                  const tail = rhs.slice(q.end).trim();
+                  if (tail) {
+                    const sp = splitSceneTail("x " + tail);
+                    if (hasVisualProps(sp.vp)) imageProps[key] = sp.vp;
+                  }
+                }
               } else {
-                images[key] = rhs;
+                const sp = splitSceneTail(rhs);
+                images[key] = sp.head || rhs;
+                if (hasVisualProps(sp.vp)) imageProps[key] = sp.vp;
               }
             } else {
               errors.push({ file: fname, line: ln.lineNo, msg: "Некорректное объявление image/картинка: " + t });
@@ -1449,7 +1591,7 @@
           if (/^(?:camera|камера)(?:\s+(.+))?$/.test(t)) {
             const mc = t.match(/^(?:camera|камера)(?:\s+(.+))?$/);
             const sp = splitSceneTail(mc[1] || "");
-            stmts.push({ type: "camera", transforms: sp.transforms, pos: sp.pos, reset: !mc[1], file: fname, line: ln.lineNo });
+            stmts.push({ type: "camera", transforms: sp.transforms, pos: sp.pos, vp: sp.vp || {}, reset: !mc[1], file: fname, line: ln.lineNo });
             i++; continue;
           }
 
@@ -1459,14 +1601,14 @@
             const q = readQuoted(rest, 0);
             const tail = q ? rest.slice(q.end).trim() : "";
             const sp = splitSceneTail(tail);
-            stmts.push({ type: "show_text", text: q ? q.value : rest, pos: sp.pos || "center", transition: sp.transition, file: fname, line: ln.lineNo });
+            stmts.push({ type: "show_text", text: q ? q.value : rest, pos: sp.pos || "center", vp: sp.vp || {}, transition: sp.transition, file: fname, line: ln.lineNo });
             i++; continue;
           }
 
           // scene / сцена
           if (/^(?:scene|сцена)\s+/.test(t)) {
             const sp = splitSceneTail(t.replace(/^(?:scene|сцена)\s+/, ""));
-            stmts.push({ type: "scene", image: sp.head, transition: sp.transition, file: fname, line: ln.lineNo });
+            stmts.push({ type: "scene", image: sp.head, transforms: sp.transforms, vp: sp.vp || {}, transition: sp.transition, file: fname, line: ln.lineNo });
             i++; continue;
           }
 
@@ -1476,8 +1618,15 @@
             stmts.push({
               type: "show", image: sp.head, pos: sp.pos, asTag: sp.asTag,
               zorder: sp.zorder, behind: sp.behind, transforms: sp.transforms,
-              transition: sp.transition, file: fname, line: ln.lineNo
+              vp: sp.vp || {}, transition: sp.transition, file: fname, line: ln.lineNo
             });
+            i++; continue;
+          }
+
+          // hide text / скрыть текст
+          if (/^(?:hide|скрыть)\s+(?:text|текст)(?:\s|$)/.test(t)) {
+            const sp = splitSceneTail(t.replace(/^(?:hide|скрыть)\s+(?:text|текст)/, ""));
+            stmts.push({ type: "hide_text", transition: sp.transition, file: fname, line: ln.lineNo });
             i++; continue;
           }
 
@@ -1858,6 +2007,7 @@
     return {
       characters: characters,
       images: images,
+      imageProps: imageProps,
       layeredImages: layeredImages,
       defaults: defaults,
       transforms: transforms,
@@ -1911,6 +2061,8 @@
     });
     s = s.replace(/\{\/(?:size|размер)\}/gi, "</span>");
 
+    s = s.replace(/\{(?:alpha|прозрачность)=([\d.]+)\}/gi, '<span style="opacity:$1">').replace(/\{\/(?:alpha|прозрачность)\}/gi, "</span>");
+    s = s.replace(/\{(?:outlinecolor|контур)=(#[0-9a-fA-F]{3,8}|[a-zA-Z]+)\}/gi, '<span style="text-shadow:-1px -1px 0 $1,1px -1px 0 $1,-1px 1px 0 $1,1px 1px 0 $1">').replace(/\{\/(?:outlinecolor|контур)\}/gi, "</span>");
     // Safe hyperlinks {a=https://...}...{/a}
     s = s.replace(/\{(?:a|ссылка)=(https?:\/\/[^}\s&"']+)\}/gi, function (_, url) {
       return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">';
@@ -2686,6 +2838,10 @@
     setBgBlur: function (px) {
       const val = Math.max(0, Math.min(24, Number(px) || 0));
       this.bgBlur = val;
+      if (this.state) {
+        if (!this.state.bgProps) this.state.bgProps = {};
+        this.state.bgProps.blur = val > 0 ? val : null;
+      }
       if (this.el.bg) this.el.bg.style.filter = val > 0 ? ("blur(" + val + "px)") : "none";
     },
 
@@ -3067,6 +3223,15 @@
       setCssColor(this.parsed.config.selected_color, "--rp-selected");
       setCssColor(this.parsed.config.muted_color, "--rp-muted");
       setCssColor(this.parsed.config.name_color, "--rp-name-color");
+      setCssColor(this.parsed.config.text_color, "--rp-text");
+      setCssColor(this.parsed.config.choice_color, "--rp-choice-color");
+      if (this.parsed.config.textbox_height && Number(this.parsed.config.textbox_height) > 40) {
+        document.documentElement.style.setProperty("--rp-textbox-h", (Number(this.parsed.config.textbox_height) / 720 * 100).toFixed(2) + "cqh");
+      }
+      if (this.parsed.config.dialogue_width && Number(this.parsed.config.dialogue_width) > 200) {
+        const padPct = Math.max(2, (1280 - Number(this.parsed.config.dialogue_width)) / 2 / 1280 * 100);
+        document.documentElement.style.setProperty("--rp-dialogue-pad", padPct.toFixed(2) + "%");
+      }
       this.registerCustomFonts();
       if (this.parsed.config.textbox_opacity != null) {
         const op = Math.max(0.1, Math.min(1, Number(this.parsed.config.textbox_opacity)));
@@ -3110,6 +3275,7 @@
         });
 
         if (this.parsed.errors.length > 0 && opts.autoplay) {
+          if (this.el.splash) this.el.splash.classList.add("gone");
           this.showError(this.formatErrors());
           return;
         }
@@ -3119,6 +3285,9 @@
         if (this.el.splash) {
           setTimeout(() => { this.el.splash.classList.add("gone"); }, 120);
         }
+      }).catch((err) => {
+        if (this.el.splash) this.el.splash.classList.add("gone");
+        this.showError("Ошибка инициализации:\n" + (err && err.message ? err.message : err));
       });
     },
 
@@ -3211,6 +3380,7 @@
         vars: vars,
         frames: [{ label: lbl, blockId: startStmts.__blockId || "", stmts: startStmts, idx: 0 }],
         bg: "#191c22",
+        bgProps: {},
         chars: {},
         music: null,
         lastSay: null,
@@ -3311,6 +3481,7 @@
         vars: deepClone(this.state.vars),
         frames: this.state.frames.map(function (f) { return { label: f.label || "", blockId: f.blockId || "", stmts: f.stmts, idx: f.idx }; }),
         bg: this.state.bg,
+        bgProps: deepClone(this.state.bgProps || {}),
         chars: deepClone(this.state.chars),
         music: this.state.music,
         ambient: this.state.ambient || null,
@@ -3347,7 +3518,7 @@
       this.state.chars = deepClone(prev.chars);
       this.state.music = prev.music;
       this.state.nvlLog = deepClone(prev.nvlLog || []);
-      this.applyBg(prev.bg, "none");
+      this.applyBg(prev.bg, "none", prev.bgProps || {});
       this.renderChars();
       this.el.choices.classList.remove("visible");
       this.waitingChoice = false;
@@ -3468,19 +3639,39 @@
             if (st.mode === "hide") this.el.dialogueWrap.classList.remove("visible");
             else if (st.mode === "show") this.el.dialogueWrap.classList.add("visible");
           } else if (st.type === "camera") {
-            if (st.reset) this.el.stage.style.transform = "";
-            else if (st.transforms && st.transforms.length) this.applyTransformToEl(this.el.stage, st.transforms[0]);
+            if (st.reset && !hasVisualProps(st.vp)) {
+              this.el.stage.style.transform = "";
+              this.el.stage.style.filter = "none";
+            } else {
+              if (hasVisualProps(st.vp)) {
+                this.el.stage.style.transform = buildVisualTransform(st.vp, false);
+                this.el.stage.style.filter = st.vp.blur > 0 ? ("blur(" + st.vp.blur + "px)") : "none";
+              }
+              if (st.transforms && st.transforms.length) {
+                st.transforms.forEach((tr) => this.applyTransformToEl(this.el.stage, tr));
+              }
+            }
           } else if (st.type === "scene") {
+            const bgKeyNorm = String(st.image || "").trim().replace(/\s+/g, " ");
+            const baseImgVp = (this.parsed.imageProps && this.parsed.imageProps[bgKeyNorm]) || {};
+            const bgVp = mergeVisualProps(baseImgVp, st.vp || {});
             const bgVal = this.resolveImageKey(st.image);
             this.state.bg = bgVal;
+            this.state.bgProps = bgVp;
             this.state.chars = {};
             if (this.el.textFloat) this.el.textFloat.innerHTML = "";
-            this.applyBg(bgVal, st.transition);
+            this.applyBg(bgVal, st.transition, bgVp);
+            if (st.transforms && st.transforms.length) {
+              st.transforms.forEach((tr) => this.applyTransformToEl(this.el.bg, tr));
+            }
             this.renderChars();
           } else if (st.type === "show") {
             const parts = st.image.split(/\s+/);
             const charTag = st.asTag || parts[0];
+            const imgKeyNorm = String(st.image || "").trim().replace(/\s+/g, " ");
+            const baseImgVp = (this.parsed.imageProps && this.parsed.imageProps[imgKeyNorm]) || {};
             const prev = this.state.chars[charTag];
+            const mergedVp = mergeVisualProps(prev ? prev.vp : baseImgVp, st.vp || {});
             const layered = this.parsed.layeredImages[parts[0]];
             let url = "";
             let layerUrls = null;
@@ -3498,14 +3689,28 @@
               pos: st.pos || (prev ? prev.pos : "center"),
               zorder: st.zorder != null ? st.zorder : (prev ? prev.zorder : 1),
               transforms: st.transforms && st.transforms.length ? st.transforms : [],
+              vp: mergedVp,
+              _trSeq: ((prev && prev._trSeq) || 0) + (st.transforms && st.transforms.length ? 1 : 0),
               tag: charTag
             };
             this.renderChars("", st.transition);
             this.triggerTransition(st.transition);
+          } else if (st.type === "hide_text") {
+            if (this.el.textFloat) this.el.textFloat.innerHTML = "";
+            this.triggerTransition(st.transition);
           } else if (st.type === "show_text") {
             if (this.el.textFloat) {
               const rendered = parseRichSegments(interpolateText(st.text, env)).fullHtml;
-              this.el.textFloat.innerHTML = '<div class="rp-float-text pos-' + (st.pos || "center") + '">' + rendered + "</div>";
+              const div = document.createElement("div");
+              div.className = "rp-float-text pos-" + (st.pos || "center");
+              div.innerHTML = rendered;
+              const vp = st.vp || {};
+              if (vp.alpha != null) div.style.opacity = String(vp.alpha);
+              const tr = buildVisualTransform(vp, true);
+              if (tr) div.style.transform = tr;
+              if (vp.blur > 0) div.style.filter = "blur(" + vp.blur + "px)";
+              this.el.textFloat.innerHTML = "";
+              this.el.textFloat.appendChild(div);
             }
             this.triggerTransition(st.transition);
           } else if (st.type === "hide") {
@@ -3872,6 +4077,18 @@
           dom = document.createElement("div");
         }
 
+        if (p.width != null) dom.style.width = normDim(p.width, 1280);
+        if (p.height != null) dom.style.height = normDim(p.height, 720);
+        if (p.fit && (n.kind === "add" || n.kind === "imagebutton")) {
+          const fv = normFit(p.fit);
+          dom.style.objectFit = fv === "100% 100%" ? "fill" : (fv === "auto" ? "none" : (fv || "contain"));
+        }
+        if (p.alpha != null) dom.style.opacity = String(p.alpha);
+        if (p.blur != null && Number(p.blur) > 0) dom.style.filter = "blur(" + p.blur + "px)";
+        if (p.zoom != null || p.xzoom != null || p.yzoom != null || p.rotate != null || p.xflip || p.yflip) {
+          const scrTr = buildVisualTransform({ zoom: p.zoom, xzoom: p.xzoom, yzoom: p.yzoom, rotate: p.rotate, xflip: p.xflip, yflip: p.yflip }, false);
+          if (scrTr) dom.style.transform = scrTr;
+        }
         if (p.xalign != null) {
           const xa = Number(p.xalign);
           dom.style.alignSelf = xa <= 0.1 ? "flex-start" : (xa >= 0.9 ? "flex-end" : "center");
@@ -3927,28 +4144,34 @@
           const dur = st.type === "anim" ? (st.dur || 0.3) : 0;
           elNode.style.transition = dur > 0 ? ("all " + dur + "s " + (st.easing || "ease")) : "none";
           if (p.alpha != null) elNode.style.opacity = String(p.alpha);
-          const tx = p.xoffset != null ? p.xoffset + "px" : "-50%";
-          const ty = p.yoffset != null ? p.yoffset + "px" : "0px";
-          const sc = p.zoom != null ? p.zoom : 1;
-          const rot = p.rotate != null ? p.rotate : 0;
-          if (elNode !== this.el.stage) {
-            elNode.style.transform = "translate(" + tx + ", " + ty + ") scale(" + sc + ") rotate(" + rot + "deg)";
-          } else {
-            elNode.style.transform = "scale(" + sc + ") rotate(" + rot + "deg)";
+          const isCentered = (elNode !== this.el.stage && elNode !== this.el.bg);
+          if (p.xsize != null) { elNode.style.width = normDim(p.xsize, 1280); elNode.classList.add("rp-custom-size"); }
+          if (p.ysize != null) { elNode.style.height = normDim(p.ysize, 720); elNode.classList.add("rp-custom-size"); }
+          if (p.blur != null) elNode.style.filter = p.blur > 0 ? ("blur(" + p.blur + "px)") : "none";
+          if (p.fit != null) {
+            if (elNode === this.el.bg) elNode.style.backgroundSize = p.fit;
+            else elNode.style.objectFit = p.fit === "100% 100%" ? "fill" : (p.fit === "auto" ? "none" : p.fit);
           }
+          elNode.style.transform = buildVisualTransform(p, isCentered) || "none";
           if (p.xpos != null) elNode.style.left = (p.xpos <= 1 ? p.xpos * 100 + "%" : p.xpos + "px");
           if (p.ypos != null) elNode.style.top = (p.ypos <= 1 ? p.ypos * 100 + "%" : p.ypos + "px");
           if (p.xalign != null) elNode.style.left = (p.xalign * 100) + "%";
+          if (p.yalign != null) elNode.style.top = (p.yalign * 100) + "%";
           setTimeout(runNext, Math.max(16, dur * 1000));
         }
       };
       runNext();
     },
 
-    applyBg: function (val, trans) {
+    applyBg: function (val, trans, vp) {
+      vp = vp || {};
       if (trans === "fade" || trans === "dissolve") {
         this.el.bgPrev.style.backgroundImage = this.el.bg.style.backgroundImage;
         this.el.bgPrev.style.backgroundColor = this.el.bg.style.backgroundColor;
+        this.el.bgPrev.style.backgroundSize = this.el.bg.style.backgroundSize || "cover";
+        this.el.bgPrev.style.backgroundPosition = this.el.bg.style.backgroundPosition || "center";
+        this.el.bgPrev.style.transform = this.el.bg.style.transform || "none";
+        this.el.bgPrev.style.filter = this.el.bg.style.filter || "none";
         this.el.bgPrev.style.opacity = "1";
         setTimeout(() => {
           this.el.bgPrev.style.transition = "opacity 0.45s ease";
@@ -3961,8 +4184,22 @@
       } else {
         this.preloadImage(val);
         this.el.bg.style.backgroundImage = 'url("' + val + '")';
-        this.el.bg.style.backgroundColor = "#191c22";
+        this.el.bg.style.backgroundColor = "#000000";
       }
+      this.el.bg.style.backgroundRepeat = "no-repeat";
+      const bw = normDim(vp.xsize, 1280);
+      const bh = normDim(vp.ysize, 720);
+      if (bw || bh) {
+        this.el.bg.style.backgroundSize = (bw || "auto") + " " + (bh || "auto");
+      } else {
+        this.el.bg.style.backgroundSize = vp.fit || "cover";
+      }
+      this.el.bg.style.backgroundPosition = "center";
+      this.el.bg.style.transform = buildVisualTransform(vp, false) || "none";
+      this.el.bg.style.opacity = vp.alpha != null ? String(vp.alpha) : "1";
+      const blurVal = vp.blur != null ? Number(vp.blur) : 0;
+      this.bgBlur = blurVal > 0 ? blurVal : 0;
+      this.el.bg.style.filter = blurVal > 0 ? ("blur(" + blurVal + "px)") : "none";
       this.triggerTransition(trans);
     },
 
@@ -4019,8 +4256,25 @@
         }
         node.style.zIndex = String(info.zorder || 1);
         node.classList.toggle("dimmed", Boolean(activeSpeaker && activeSpeaker !== tag && keys.length > 1));
-        if (isNew && info.transforms && info.transforms.length) {
-          this.applyTransformToEl(node, info.transforms[0]);
+        const vp = info.vp || {};
+        const cw = normDim(vp.xsize, 1280);
+        const ch = normDim(vp.ysize, 720);
+        node.classList.toggle("rp-custom-size", Boolean(cw || ch || (vp.zoom != null && vp.zoom !== 1) || vp.xzoom != null || vp.yzoom != null));
+        node.style.width = cw || "";
+        node.style.height = ch || "";
+        if (!info.layerUrls && vp.fit) {
+          node.style.objectFit = vp.fit === "100% 100%" ? "fill" : (vp.fit === "auto" ? "none" : vp.fit);
+        } else if (!info.layerUrls) {
+          node.style.objectFit = "contain";
+        }
+        node.style.opacity = vp.alpha != null ? String(vp.alpha) : "";
+        node.style.filter = vp.blur > 0 ? ("blur(" + vp.blur + "px)") : "";
+        const trCss = buildVisualTransform(vp, true);
+        if (trCss) node.style.transform = trCss;
+        else node.style.transform = "";
+        if (info.transforms && info.transforms.length && (isNew || node._appliedTrSeq !== info._trSeq)) {
+          node._appliedTrSeq = info._trSeq;
+          info.transforms.forEach((tr) => this.applyTransformToEl(node, tr));
         }
       });
     },
@@ -4506,6 +4760,7 @@
         frames: framesSer,
         vars: savedVars,
         bg: this.state.bg,
+        bgProps: deepClone(this.state.bgProps || {}),
         chars: deepClone(this.state.chars),
         music: this.state.music,
         ambient: this.state.ambient || null,
@@ -4556,6 +4811,7 @@
         vars: deepClone(data.vars || {}),
         frames: restoredFrames,
         bg: data.bg || "#191c22",
+        bgProps: deepClone(data.bgProps || {}),
         chars: deepClone(data.chars || {}),
         music: data.music || null,
         nvlLog: deepClone(data.nvlLog || []),
@@ -4569,7 +4825,7 @@
         CPython.call({ op: "reset", keepPersistent: true, labels: Object.keys(this.parsed.labels || {}) });
         CPython.call({ op: "load_vars", vars: this.state.vars, persistent: this.persistent });
       }
-      this.applyBg(this.state.bg, "none");
+      this.applyBg(this.state.bg, "none", this.state.bgProps);
       this.renderChars();
       this.nvlForceMode = Boolean(data.nvlForceMode);
       this.bubbleForceMode = Boolean(data.bubbleForceMode);
@@ -4937,6 +5193,7 @@
 
     showError: function (msg) {
       this.cacheDom();
+      if (this.el.splash) this.el.splash.classList.add("gone");
       const wrap = document.createElement("div");
       wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;";
       const box = document.createElement("div");

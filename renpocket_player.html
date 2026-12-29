@@ -193,23 +193,37 @@
   <script src="renpocket_engine.js"></script>
   <script>
     (function () {
-      const params = new URLSearchParams(window.location.search);
-      const startLabel = params.get("label") || "";
-      const autoplay = params.get("autoplay") === "1";
+      function failBoot(msg) {
+        var sp = document.getElementById("rp-splash");
+        if (sp) sp.classList.add("gone");
+        if (window.RenPocketEngine && typeof window.RenPocketEngine.showError === "function") {
+          window.RenPocketEngine.showError(msg);
+        } else {
+          document.body.innerHTML = '<pre style="color:#ff8a8a;background:#0d0f12;padding:16px;white-space:pre-wrap;font-family:monospace;">' + String(msg) + '</pre>';
+        }
+      }
+      var params = new URLSearchParams(window.location.search);
+      var startLabel = params.get("label") || "";
+      var autoplay = params.get("autoplay") === "1";
+      function safeBoot(proj) {
+        try {
+          if (!window.RenPocketEngine) throw new Error("Не загрузился renpocket_engine.js");
+          window.RenPocketEngine.boot(proj, { startLabel: startLabel, autoplay: autoplay });
+        } catch (err) {
+          failBoot("Ошибка запуска движка:\n" + (err && err.stack ? err.stack : (err && err.message ? err.message : err)));
+        }
+      }
       if (window.__RNPK_INLINE_PROJECT__) {
-        window.RenPocketEngine.boot(window.__RNPK_INLINE_PROJECT__, { startLabel, autoplay });
+        safeBoot(window.__RNPK_INLINE_PROJECT__);
       } else {
         fetch("./project.json", { cache: "no-store" })
           .then(function (r) {
             if (!r.ok) throw new Error("Не найден project.json (" + r.status + ")");
             return r.json();
           })
-          .then(function (proj) {
-            window.RenPocketEngine.boot(proj, { startLabel, autoplay });
-          })
+          .then(safeBoot)
           .catch(function (err) {
-            window.RenPocketEngine.showError("Ошибка загрузки проекта:
-" + err.message);
+            failBoot("Ошибка загрузки проекта:\n" + (err && err.message ? err.message : err));
           });
       }
     })();

@@ -24,6 +24,9 @@
   --rp-text: #ffffff;
   --rp-ui-text: #ffffff;
   --rp-name-color: #ffffff;
+  --rp-choice-color: #cccccc;
+  --rp-textbox-h: clamp(104px, 25.7cqh, 232px);
+  --rp-dialogue-pad: 20.94%;
   --rp-box-alpha: 0.80;
   --rp-font: "DejaVu Sans", "Liberation Sans", "Noto Sans", system-ui, -apple-system, Roboto, sans-serif;
   --rp-font-text: var(--rp-font);
@@ -70,7 +73,7 @@ html, body {
   background-color: #000000;
   background-size: cover;
   background-position: center;
-  transition: opacity 0.45s ease, filter 0.35s ease;
+  transition: opacity 0.45s ease, filter 0.35s ease, transform 0.35s ease;
 }
 #rp-bg-prev { opacity: 0; pointer-events: none; }
 
@@ -89,7 +92,7 @@ html, body {
   object-fit: contain;
   object-position: bottom center;
   transform: translateX(-50%);
-  transition: left 0.35s ease, opacity 0.3s ease;
+  transition: left 0.35s ease, bottom 0.35s ease, opacity 0.3s ease, transform 0.32s ease, filter 0.3s ease, width 0.3s ease, height 0.3s ease;
 }
 .rp-char.pos-left { left: 22%; }
 .rp-char.pos-center, .rp-char.pos-truecenter { left: 50%; }
@@ -277,7 +280,7 @@ html, body {
   background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.72) 10%, rgba(0, 0, 0, 0.72) 90%, rgba(0, 0, 0, 0) 100%);
   border: none;
   border-radius: 0;
-  color: #cccccc;
+  color: var(--rp-choice-color);
   font-family: var(--rp-font-ui);
   font-size: clamp(13px, 3.05cqh, 22px);
   font-weight: 400;
@@ -344,7 +347,7 @@ html, body {
 #rp-textbox {
   position: relative;
   width: 100%;
-  height: clamp(104px, 25.7cqh, 232px);
+  height: var(--rp-textbox-h);
   background: linear-gradient(
     180deg,
     rgba(0, 0, 0, 0) 0%,
@@ -352,7 +355,7 @@ html, body {
     rgba(0, 0, 0, var(--rp-box-alpha)) 30%,
     rgba(0, 0, 0, calc(var(--rp-box-alpha) * 1.06)) 100%
   );
-  padding: clamp(14px, 3.0cqh, 26px) 20.94% clamp(22px, 4.2cqh, 32px) 20.94%;
+  padding: clamp(14px, 3.0cqh, 26px) var(--rp-dialogue-pad) clamp(22px, 4.2cqh, 32px) var(--rp-dialogue-pad);
   pointer-events: auto;
   cursor: pointer;
   border: none;
@@ -1182,3 +1185,6 @@ input[type="range"].rp-slider::-moz-range-thumb {
   .rp-gal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rp-hist-who, .rp-nvl-who { width: 28%; }
 }
+
+.rp-char.rp-custom-size { max-width: none !important; }
+#rp-dialogue-wrap #rp-textbox { /* customizable height via CSS vars */ }

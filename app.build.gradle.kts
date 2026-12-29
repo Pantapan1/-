@@ -12,8 +12,8 @@ android {
         applicationId = "com.renpocket.studio"
         minSdk = 24
         targetSdk = 34
-        versionCode = 12
-        versionName = "3.12"
+        versionCode = 41
+        versionName = "4.1"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")

@@ -16,6 +16,7 @@
     lintInfo: { labels: [], characters: {}, images: [], layers: [], transforms: [], screens: [], variables: [], persistentVars: [] },
     toastTimer: null,
     activeTab: "projects",
+    editorMode: "blocks",
     wrapOn: true,
     autoPair: true,
     edFontSize: 13,
@@ -738,6 +739,9 @@
     el.btnNewProject = $("btn-new-project");
 
     el.fileTabs = $("file-tabs");
+    el.viewCode = $("view-code");
+    el.btnModeBlocks = $("btn-mode-blocks");
+    el.btnModeCode = $("btn-mode-code");
     el.editorShell = $("editor-shell");
     el.editor = $("code-editor");
     el.highlight = $("code-highlight");
@@ -777,6 +781,50 @@
   }
 
   // -------------------- Tabs & Modals --------------------
+
+  function syncBlocksFromEditor() {
+    if (!window.RenPocketBlocks || !window.RenPocketBlocks.UI || !state.currentProject) return;
+    const isPy = Boolean(state.activeFile && state.activeFile.endsWith(".py"));
+    window.RenPocketBlocks.UI.loadFromCode(el.editor.value || "", isPy);
+  }
+
+  function setEditorMode(mode, skipSync) {
+    state.editorMode = mode === "code" ? "code" : "blocks";
+    try { localStorage.setItem("rnpk_editor_mode", state.editorMode); } catch (_) {}
+    if (el.viewCode) {
+      el.viewCode.classList.toggle("mode-blocks", state.editorMode === "blocks");
+      el.viewCode.classList.toggle("mode-code", state.editorMode === "code");
+    }
+    if (el.btnModeBlocks) el.btnModeBlocks.classList.toggle("active", state.editorMode === "blocks");
+    if (el.btnModeCode) el.btnModeCode.classList.toggle("active", state.editorMode === "code");
+    if (state.editorMode === "blocks") {
+      closeAc();
+      if (!skipSync) syncBlocksFromEditor();
+    } else {
+      renderHighlightAndLines();
+    }
+  }
+
+  function doUndo() {
+    if (state.undoStack.length <= 1) return;
+    state.redoStack.push(state.undoStack.pop());
+    const next = state.undoStack[state.undoStack.length - 1];
+    el.editor.value = next;
+    state._prevEditorVal = next;
+    renderHighlightAndLines(); scheduleSave(); runLint(); closeAc();
+    if (state.editorMode === "blocks") syncBlocksFromEditor();
+  }
+
+  function doRedo() {
+    if (!state.redoStack.length) return;
+    const next = state.redoStack.pop();
+    state.undoStack.push(next);
+    el.editor.value = next;
+    state._prevEditorVal = next;
+    renderHighlightAndLines(); scheduleSave(); runLint(); closeAc();
+    if (state.editorMode === "blocks") syncBlocksFromEditor();
+  }
+
   function switchTab(tab) {
     if (tab !== "projects" && !state.currentId) {
       showToast("Сначала выберите или создайте проект");
@@ -793,7 +841,7 @@
     if (target) target.classList.add("active");
 
     if (tab === "projects") loadProjects();
-    else if (tab === "code") { renderHighlightAndLines(); runLint(); }
+    else if (tab === "code") { renderHighlightAndLines(); runLint(); if (state.editorMode === "blocks") syncBlocksFromEditor(); }
     else if (tab === "assets") renderAssets();
     else if (tab === "player") { refreshPreviewLabels(); loadPreview(false); }
     else if (tab === "export") { fillMetaForm(); refreshRuntimeStatus(); refreshSigningKeyInfo(); refreshExportsHistory(); }
@@ -976,6 +1024,7 @@
     el.tbSave.textContent = state.activeFile + " • сохранено";
     renderHighlightAndLines();
     runLint();
+    if (state.editorMode === "blocks") syncBlocksFromEditor();
   }
 
   function scheduleSave() {
@@ -1378,6 +1427,7 @@
   }
 
   function handleBack() {
+    if (window.RenPocketBlocks && window.RenPocketBlocks.UI && window.RenPocketBlocks.UI.handleBack()) return true;
     if (state.acOpen) { closeAc(); return true; }
     if (!el.modal.classList.contains("hidden")) { closeModal(); return true; }
     if (el.previewWrap.classList.contains("fullscreen")) { el.previewWrap.classList.remove("fullscreen"); return true; }
@@ -1399,6 +1449,7 @@
 
   function jumpToFileLine(fileName, lineNo) {
     if (!state.currentProject || !state.currentProject.files[fileName]) return;
+    setEditorMode("code", true);
     flushPendingSave();
     state.activeFile = fileName;
     loadActiveFileIntoEditor();
@@ -1596,7 +1647,7 @@
     openModal("Карта веток (SVG)", box);
   }
 
-  function openStagingModal() {
+  function openStagingModal(targetCtx) {
     if (!state.currentProject) return;
     const imgs = (state.currentProject.media || []).filter(function (m) { return m.startsWith("images/"); });
     const box = document.createElement("div");
@@ -1605,8 +1656,10 @@
     box.innerHTML =
       '<div class="form-row-2"><select id="stg-bg" class="field-input">' + opts + '</select><select id="stg-spr" class="field-input"><option value="">(выберите спрайт)</option>' + opts + '</select></div>' +
       '<div class="stage-box" id="stg-box"><img class="bg" id="stg-bg-img" alt="" /><img class="spr" id="stg-spr-img" alt="" style="left:50%;transform:translateX(-50%) scale(1);" /></div>' +
-      '<div class="form-row-2"><label class="field"><span>Масштаб</span><input id="stg-zoom" type="range" min="0.4" max="1.8" step="0.05" value="1" /></label><label class="field"><span>Прозрачность</span><input id="stg-alpha" type="range" min="0.1" max="1" step="0.05" value="1" /></label></div>' +
-      '<div class="form-row-2"><button id="stg-ins-show" class="btn-blue btn-sm">Вставить «показать»</button><button id="stg-ins-tr" class="btn-flat btn-sm">Вставить ATL</button></div>';
+      '<div class="form-row-2"><label class="field"><span>Масштаб</span><input id="stg-zoom" type="range" min="0.3" max="2.5" step="0.05" value="1" /></label><label class="field"><span>Прозрачность</span><input id="stg-alpha" type="range" min="0.05" max="1" step="0.05" value="1" /></label></div>' +
+      '<div class="form-row-2"><label class="field"><span>Поворот (°)</span><input id="stg-rot" type="range" min="-180" max="180" step="1" value="0" /></label><label class="field"><span>Размытие (px)</span><input id="stg-blur" type="range" min="0" max="20" step="1" value="0" /></label></div>' +
+      '<label style="display:flex;align-items:center;gap:8px;font-size:12px;"><input id="stg-flip" type="checkbox" /> Отразить спрайт по горизонтали (xflip)</label>' +
+      '<div class="form-row-2"><button id="stg-ins-show" class="btn-blue btn-sm">' + (targetCtx ? "Применить к блоку" : "Вставить «показать»") + '</button><button id="stg-ins-tr" class="btn-flat btn-sm">Вставить ATL</button></div>';
     openModal("Расстановка спрайтов (16:9)", box);
 
     const bgSel = box.querySelector("#stg-bg");
@@ -1615,7 +1668,20 @@
     const sprImg = box.querySelector("#stg-spr-img");
     const zoomIn = box.querySelector("#stg-zoom");
     const alphaIn = box.querySelector("#stg-alpha");
+    const rotIn = box.querySelector("#stg-rot");
+    const blurIn = box.querySelector("#stg-blur");
+    const flipIn = box.querySelector("#stg-flip");
     const stgBox = box.querySelector("#stg-box");
+    if (targetCtx && targetCtx.block) {
+      const bp = targetCtx.block.props || {};
+      if (targetCtx.block.type === "scene" && bp.image) bgSel.value = bp.image;
+      if (targetCtx.block.type === "show" && bp.image) sprSel.value = bp.image;
+      if (bp.zoom) zoomIn.value = bp.zoom;
+      if (bp.alpha) alphaIn.value = bp.alpha;
+      if (bp.rotate) rotIn.value = bp.rotate;
+      if (bp.blur) blurIn.value = bp.blur;
+      if (bp.xflip) flipIn.checked = true;
+    }
     let xPct = 50;
     let yPct = 0;
 
@@ -1626,10 +1692,19 @@
       sprImg.style.display = sprSel.value ? "block" : "none";
       sprImg.style.left = xPct + "%";
       sprImg.style.bottom = yPct + "%";
+      const sx = flipIn.checked ? -parseFloat(zoomIn.value) : parseFloat(zoomIn.value);
+      const sy = parseFloat(zoomIn.value);
       sprImg.style.opacity = alphaIn.value;
-      sprImg.style.transform = "translateX(-50%) scale(" + zoomIn.value + ")";
+      sprImg.style.filter = parseFloat(blurIn.value) > 0 ? ("blur(" + blurIn.value + "px)") : "none";
+      sprImg.style.transform = "translateX(-50%) scale(" + sx + ", " + sy + ") rotate(" + rotIn.value + "deg)";
+      if (targetCtx && targetCtx.block && targetCtx.block.type === "scene") {
+        bgImg.style.filter = parseFloat(blurIn.value) > 0 ? ("blur(" + blurIn.value + "px)") : "none";
+        bgImg.style.opacity = alphaIn.value;
+        bgImg.style.transform = "scale(" + sx + ", " + sy + ") rotate(" + rotIn.value + "deg)";
+      }
     };
     bgSel.onchange = refresh; sprSel.onchange = refresh; zoomIn.oninput = refresh; alphaIn.oninput = refresh;
+    rotIn.oninput = refresh; blurIn.oninput = refresh; flipIn.onchange = refresh;
     refresh();
 
     let dragging = false;
@@ -1663,10 +1738,34 @@
     window.addEventListener("pointerup", function () { dragging = false; });
 
     box.querySelector("#stg-ins-show").onclick = function () {
-      if (!sprSel.value) { showToast("Выберите спрайт"); return; }
       const posWord = xPct < 33 ? "слева" : (xPct > 66 ? "справа" : "центр");
+      const zVal = zoomIn.value === "1" ? "" : zoomIn.value;
+      const aVal = alphaIn.value === "1" ? "" : alphaIn.value;
+      const rVal = rotIn.value === "0" ? "" : rotIn.value;
+      const bVal = blurIn.value === "0" ? "" : blurIn.value;
+      if (targetCtx && typeof targetCtx.onApply === "function") {
+        const patch = { zoom: zVal, alpha: aVal, rotate: rVal, blur: bVal, xflip: flipIn.checked };
+        if (targetCtx.block.type === "scene") {
+          patch.image = bgSel.value;
+        } else {
+          patch.image = sprSel.value || targetCtx.block.props.image;
+          patch.pos = posWord;
+          patch.yoffset = yPct !== 0 ? (Math.round(-yPct * 3) + "px") : "";
+        }
+        closeModal();
+        targetCtx.onApply(patch);
+        return;
+      }
+      if (!sprSel.value) { showToast("Выберите спрайт"); return; }
+      let line = 'показать "' + sprSel.value + '" в ' + posWord;
+      if (zVal) line += " масштаб " + zVal;
+      if (aVal) line += " прозрачность " + aVal;
+      if (rVal) line += " поворот " + rVal;
+      if (bVal) line += " размытие " + bVal;
+      if (flipIn.checked) line += " отразить_x";
+      line += " с растворение\n";
       switchTab("code");
-      insertSnippet('показать "' + sprSel.value + '" в ' + posWord + " с растворение\n", 0);
+      insertSnippet(line, 0);
       closeModal();
     };
     box.querySelector("#stg-ins-tr").onclick = function () {
@@ -1932,6 +2031,8 @@
     });
 
     el.btnTheme.onclick = function () { applyTheme(state.theme === "dark" ? "light" : "dark"); };
+    if (el.btnModeBlocks) el.btnModeBlocks.onclick = function () { setEditorMode("blocks"); };
+    if (el.btnModeCode) el.btnModeCode.onclick = function () { setEditorMode("code"); };
     el.btnNewProject.onclick = openNewProjectModal;
     el.btnTopRun.onclick = function () {
       if (!state.currentId) return;
@@ -1943,7 +2044,8 @@
       btn.onclick = function () {
         if (!state.currentId) return;
         const a = btn.getAttribute("data-act");
-        if (a === "open-script") openFileAndEdit("script.rpy");
+        if (a === "open-blocks") { setEditorMode("blocks", true); openFileAndEdit("script.rpy"); }
+        else if (a === "open-script") { setEditorMode("code", true); openFileAndEdit("script.rpy"); }
         else if (a === "open-options") openFileAndEdit("options.rpy");
         else if (a === "open-gui") openFileAndEdit("gui.rpy");
         else if (a === "open-assets") switchTab("assets");
@@ -2105,19 +2207,8 @@
       renderHighlightAndLines();
     };
 
-    $("btn-undo").onclick = function () {
-      if (state.undoStack.length <= 1) return;
-      state.redoStack.push(state.undoStack.pop());
-      el.editor.value = state.undoStack[state.undoStack.length - 1];
-      renderHighlightAndLines(); scheduleSave(); runLint(); closeAc();
-    };
-    $("btn-redo").onclick = function () {
-      if (!state.redoStack.length) return;
-      const next = state.redoStack.pop();
-      state.undoStack.push(next);
-      el.editor.value = next;
-      renderHighlightAndLines(); scheduleSave(); runLint(); closeAc();
-    };
+    $("btn-undo").onclick = doUndo;
+    $("btn-redo").onclick = doRedo;
 
     $("btn-add-file").onclick = function () {
       const box = document.createElement("div");
@@ -2294,6 +2385,42 @@
       el.tbSave.textContent = "JS-режим (веб)";
       if (dot) dot.classList.remove("ok");
     }
+    if (window.RenPocketBlocks && window.RenPocketBlocks.UI) {
+      window.RenPocketBlocks.UI.init({
+        onCodeChange: function (newCode) {
+          el.editor.value = newCode;
+          state._prevEditorVal = newCode;
+          pushUndo(newCode);
+          scheduleSave();
+          runLint();
+        },
+        getProjectContext: function () {
+          const info = state.lintInfo || {};
+          return {
+            projectId: state.currentId || "",
+            media: (state.currentProject && state.currentProject.media) || [],
+            characters: info.characters || {},
+            labels: info.labels || [],
+            screens: info.screens || [],
+            transforms: info.transforms || [],
+            variables: info.variables || []
+          };
+        },
+        runPreview: function (lbl) {
+          flushPendingSave();
+          switchTab("player");
+          loadPreview(true, lbl || "");
+          if (lbl) showToast("Запуск: метка " + lbl);
+        },
+        openStaging: openStagingModal,
+        undo: doUndo,
+        redo: doRedo,
+        toast: showToast
+      });
+    }
+    let savedMode = "blocks";
+    try { savedMode = localStorage.getItem("rnpk_editor_mode") || "blocks"; } catch (_) {}
+    setEditorMode(savedMode, true);
     loadProjects();
   }
 
