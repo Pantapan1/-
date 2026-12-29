@@ -1821,15 +1821,6 @@
       head.appendChild(drag);
 
       // Collapse arrow for container blocks
-      const afterBtn = document.createElement("button");
-      afterBtn.type = "button";
-      afterBtn.className = "btn-flat btn-sm";
-      afterBtn.textContent = "+ После";
-      afterBtn.onclick = function () {
-        const loc = findLoc(self.blocks, b.id);
-        if (loc) self.openPalette(loc.parent, loc.index + 1, getContextForParent(loc.parent, self.isPy, self.blocks));
-      };
-      foot.appendChild(afterBtn);
       if (Array.isArray(b.children)) {
         const colBtn = document.createElement("button");
         colBtn.type = "button";
@@ -1880,15 +1871,6 @@
       }
       head.appendChild(sum);
 
-      const afterBtn = document.createElement("button");
-      afterBtn.type = "button";
-      afterBtn.className = "btn-flat btn-sm";
-      afterBtn.textContent = "+ После";
-      afterBtn.onclick = function () {
-        const loc = findLoc(self.blocks, b.id);
-        if (loc) self.openPalette(loc.parent, loc.index + 1, getContextForParent(loc.parent, self.isPy, self.blocks));
-      };
-      foot.appendChild(afterBtn);
       if (Array.isArray(b.children)) {
         const cnt = document.createElement("span");
         cnt.className = "blk-child-count";
@@ -1932,15 +1914,6 @@
       card.appendChild(head);
 
       // Children container
-      const afterBtn = document.createElement("button");
-      afterBtn.type = "button";
-      afterBtn.className = "btn-flat btn-sm";
-      afterBtn.textContent = "+ После";
-      afterBtn.onclick = function () {
-        const loc = findLoc(self.blocks, b.id);
-        if (loc) self.openPalette(loc.parent, loc.index + 1, getContextForParent(loc.parent, self.isPy, self.blocks));
-      };
-      foot.appendChild(afterBtn);
       if (Array.isArray(b.children)) {
         const chWrap = document.createElement("div");
         chWrap.className = "blk-children";

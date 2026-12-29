@@ -333,6 +333,7 @@
 .blk-children {
   margin: 0 6px 8px 10px;
   padding: 6px 0 2px 8px;
+  border-left: 2px solid var(--bc);
   border-left: 2px solid color-mix(in srgb, var(--bc) 45%, var(--border));
   display: flex;
   flex-direction: column;
@@ -355,6 +356,7 @@
   min-height: 34px;
   margin-top: 2px;
   background: transparent;
+  border: 1px dashed var(--bc);
   border: 1px dashed color-mix(in srgb, var(--bc) 55%, var(--border));
   border-radius: 7px;
   color: var(--bc);
