@@ -23,8 +23,9 @@ class LocalApkBuilder(
     private val runtimeHelper: CloudAndRuntimeHelper
 ) {
 
-    fun buildApk(projectId: String, onProgress: (Int, String) -> Unit): File {
-        onProgress(8, "Читаю проект и настройки...")
+    fun buildApk(projectId: String, profile: String = "cpython", onProgress: (Int, String) -> Unit): File {
+        val isLite = profile.lowercase(Locale.US) == "lite"
+        onProgress(8, if (isLite) "Читаю проект (Lite JS-профиль)..." else "Читаю проект (CPython 3.11 профиль)...")
         val bundle = store.loadBundle(projectId)
         val title = bundle.meta.optString("title", bundle.id).trim().ifEmpty { bundle.id }
         val slug = store.sanitizeSlug(title).ifEmpty { bundle.id }
@@ -62,6 +63,14 @@ class LocalApkBuilder(
                     continue
                 }
                 if (name.startsWith("assets/game/")) continue
+                if (isLite) {
+                    if (name.startsWith("assets/chaquopy/")) continue
+                    val lowName = name.lowercase(Locale.US)
+                    if (lowName.startsWith("lib/") && lowName.endsWith(".so") &&
+                        (lowName.contains("libpython") || lowName.contains("libchaquopy") || lowName.contains("_chaquopy"))) {
+                        continue
+                    }
+                }
 
                 val finalBytes = when {
                     name == "AndroidManifest.xml" -> BinaryXmlPatcher.patchManifest(
@@ -72,7 +81,8 @@ class LocalApkBuilder(
                         newVersionCode = verCode,
                         screenOrientation = orientationInt
                     )
-                    customIcon != null && name.startsWith("res/") && name.lowercase(Locale.US).endsWith(".png") -> {
+                    customIcon != null && name.startsWith("res/") && name.lowercase(Locale.US).endsWith(".png") &&
+                        name.lowercase(Locale.US).substringAfterLast("/").startsWith("ic_launcher") -> {
                         customIcon
                     }
                     else -> rawBytes
@@ -81,7 +91,7 @@ class LocalApkBuilder(
                 val isUncompressed = name == "resources.arsc" || shouldStoreUncompressed(name)
                 val align = when {
                     name == "resources.arsc" -> 4
-                    name.endsWith(".so") -> 4096
+                    name.endsWith(".so") -> 16384
                     isUncompressed -> 4
                     else -> 1
                 }
@@ -128,6 +138,15 @@ class LocalApkBuilder(
                 stored = false
             )
         }
+        if (!isLite) {
+            for ((pyName, pyContent) in bundle.pyModules) {
+                itemsMap["assets/game/$pyName"] = AlignedZipAndSigner.ZipItem(
+                    "assets/game/$pyName",
+                    pyContent.toByteArray(Charsets.UTF_8),
+                    stored = false
+                )
+            }
+        }
 
         for (rel in bundle.mediaPaths) {
             val f = File(bundle.dir, rel)
@@ -144,7 +163,8 @@ class LocalApkBuilder(
         onProgress(76, "Загружаю ключ подписи RSA-2048...")
         val identity = AlignedZipAndSigner.loadOrCreateIdentity(File(context.filesDir, "signing"))
         val safeVer = verName.replace(Regex("[^0-9A-Za-z._-]"), "_")
-        val outApk = File(store.exportsRoot, "${slug}-v${safeVer}.apk")
+        val suffix = if (isLite) "-lite" else ""
+        val outApk = File(store.exportsRoot, "${slug}-v${safeVer}${suffix}.apk")
 
         onProgress(86, "Выравниваю resources.arsc и подписываю (v1 + v2 + v3)...")
         AlignedZipAndSigner.writeAndSignApk(
@@ -162,7 +182,7 @@ class LocalApkBuilder(
         val l = name.lowercase(Locale.US)
         return l.endsWith(".png") || l.endsWith(".jpg") || l.endsWith(".jpeg") ||
             l.endsWith(".webp") || l.endsWith(".gif") || l.endsWith(".ogg") ||
-            l.endsWith(".mp3") || l.endsWith(".wav") || l.endsWith(".m4a") || l.endsWith(".so")
+            l.endsWith(".mp3") || l.endsWith(".wav") || l.endsWith(".m4a") || l.endsWith(".so") || l.endsWith(".imy") || l.endsWith(".mp4") || l.endsWith(".webm") || l.endsWith(".ttf") || l.endsWith(".otf") || l.endsWith(".woff") || l.endsWith(".woff2")
     }
 
     private fun normalizeIconPng(raw: ByteArray): ByteArray? {

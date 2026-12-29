@@ -6,6 +6,9 @@ import android.os.Looper
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.widget.Toast
+import com.chaquo.python.PyObject
+import com.chaquo.python.Python
+import com.chaquo.python.android.AndroidPlatform
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.Executors
@@ -55,10 +58,64 @@ class RenPocketBridge(
     }
 
     @JavascriptInterface
-    fun createProject(title: String, pkg: String, orientation: String): String = try {
-        ok { put("project", store.createProject(title, pkg, orientation)) }
+    fun createProject(title: String, pkg: String, orientation: String, template: String): String = try {
+        ok { put("project", store.createProject(title, pkg, orientation, template)) }
     } catch (e: Exception) {
         fail(e)
+    }
+
+
+    @JavascriptInterface
+    fun duplicateProject(id: String): String = try {
+        ok { put("project", store.duplicateProject(id)) }
+    } catch (e: Exception) {
+        fail(e)
+    }
+
+    @JavascriptInterface
+    fun listSnapshots(id: String): String = try {
+        store.listSnapshots(id).toString()
+    } catch (_: Exception) {
+        "[]"
+    }
+
+    @JavascriptInterface
+    fun restoreSnapshot(id: String, snapId: String): String = try {
+        ok { put("restored", store.restoreSnapshot(id, snapId)) }
+    } catch (e: Exception) {
+        fail(e)
+    }
+
+    @JavascriptInterface
+    fun saveMediaBase64(id: String, folder: String, fileName: String, b64Data: String): String = try {
+        val rel = store.saveMediaBase64(id, folder, fileName, b64Data)
+        ok { put("path", rel) }
+    } catch (e: Exception) {
+        fail(e)
+    }
+
+    @JavascriptInterface
+    fun importPkcs12Keystore(password: String) {
+        mainHandler.post { activity.openImportPkcs12Picker(password) }
+    }
+
+    @JavascriptInterface
+    fun pullProjectFromGithub(id: String, ownerRepo: String, branch: String, baseDir: String, token: String) {
+        executor.execute {
+            try {
+                val dir = store.safeProjectDir(id) ?: throw IllegalArgumentException("Проект не найден")
+                val msg = runtimeHelper.pullProjectFromGithub(ownerRepo, branch, baseDir, token, dir) { pct, text ->
+                    emitEvent("progress", JSONObject().apply {
+                        put("kind", "github")
+                        put("percent", pct)
+                        put("message", text)
+                    })
+                }
+                emitEvent("projectPulled", JSONObject().put("projectId", id).put("message", msg))
+            } catch (t: Throwable) {
+                emitEvent("cloudError", JSONObject().put("error", t.message ?: t.javaClass.simpleName))
+            }
+        }
     }
 
     @JavascriptInterface
@@ -118,6 +175,11 @@ class RenPocketBridge(
     }
 
     @JavascriptInterface
+    fun pickAsset(id: String, kind: String) {
+        mainHandler.post { activity.openAssetPicker(id, kind) }
+    }
+
+    @JavascriptInterface
     fun pickIcon(id: String) {
         mainHandler.post { activity.openIconPicker(id) }
     }
@@ -156,8 +218,66 @@ class RenPocketBridge(
     }
 
     @JavascriptInterface
-    fun exportApk(id: String) = runExportJob("apk") { onProgress ->
-        apkBuilder.buildApk(id, onProgress)
+    fun exportApk(id: String, profile: String) = runExportJob("apk") { onProgress ->
+        apkBuilder.buildApk(id, profile.ifBlank { "cpython" }, onProgress)
+    }
+
+    @JavascriptInterface
+    fun exportProjectBackup(id: String) = runExportJob("backup") { onProgress ->
+        onProgress(40, "Упаковываю полную резервную копию проекта...")
+        val out = store.exportProjectBackupZip(id)
+        onProgress(100, "Бэкап проекта готов: ${out.name}")
+        out
+    }
+
+    @JavascriptInterface
+    fun importProjectZip() {
+        mainHandler.post { activity.openImportProjectZipPicker() }
+    }
+
+    @JavascriptInterface
+    fun getSigningKeyInfo(): String = try {
+        val fp = AlignedZipAndSigner.getIdentityFingerprint(File(activity.filesDir, "signing"))
+        ok { put("fingerprint", fp) }
+    } catch (e: Exception) {
+        fail(e)
+    }
+
+    @JavascriptInterface
+    fun exportSigningKey() {
+        mainHandler.post {
+            try {
+                val out = File(store.exportsRoot, "renpocket-signing-key.zip")
+                AlignedZipAndSigner.exportIdentityZip(File(activity.filesDir, "signing"), out)
+                activity.openSaveExportPicker(out)
+            } catch (e: Exception) {
+                Toast.makeText(activity as Context, "Ошибка экспорта ключа: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun importSigningKey() {
+        mainHandler.post { activity.openImportSigningKeyPicker() }
+    }
+
+    @JavascriptInterface
+    fun pushProjectToGithub(id: String, ownerRepo: String, branch: String, baseDir: String, token: String, includeMedia: Boolean) {
+        executor.execute {
+            try {
+                val bundle = store.loadBundle(id)
+                val msg = runtimeHelper.pushProjectToGithub(ownerRepo, branch, baseDir, token, bundle, includeMedia) { pct, text ->
+                    emitEvent("progress", JSONObject().apply {
+                        put("kind", "github")
+                        put("percent", pct)
+                        put("message", text)
+                    })
+                }
+                emitEvent("cloudDone", JSONObject().put("message", msg))
+            } catch (t: Throwable) {
+                emitEvent("cloudError", JSONObject().put("error", t.message ?: t.javaClass.simpleName))
+            }
+        }
     }
 
     @JavascriptInterface
@@ -258,6 +378,81 @@ class RenPocketBridge(
             } catch (t: Throwable) {
                 emitEvent("cloudError", JSONObject().put("error", t.message ?: t.javaClass.simpleName))
             }
+        }
+    }
+
+    @JavascriptInterface
+    fun setThemeMode(isDark: Boolean) {
+        mainHandler.post { activity.applySystemBars(isDark) }
+    }
+
+
+    @Volatile
+    private var pyHostModule: PyObject? = null
+
+    private fun ensurePyHost(): PyObject? {
+        pyHostModule?.let { return it }
+        return try {
+            if (!Python.isStarted()) {
+                Python.start(AndroidPlatform(activity.applicationContext))
+            }
+            val mod = Python.getInstance().getModule("rnpk_py_host")
+            pyHostModule = mod
+            mod
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    @JavascriptInterface
+    fun pyRepl(projectId: String, code: String): String {
+        val req = JSONObject().apply {
+            put("op", "repl")
+            put("code", code)
+            val d = store.safeProjectDir(projectId)
+            if (d != null) put("gameDir", d.absolutePath)
+        }
+        return pyCall(projectId.ifBlank { "repl" }, req.toString())
+    }
+
+    @JavascriptInterface
+    fun lintPython(projectId: String, fileName: String, code: String): String {
+        val req = JSONObject().apply {
+            put("op", "lint_py")
+            put("file", fileName)
+            put("code", code)
+        }
+        return pyCall(projectId.ifBlank { "lint" }, req.toString())
+    }
+
+    @JavascriptInterface
+    fun getPythonInfo(): String {
+        return pyCall("default", """{"op":"ping"}""")
+    }
+
+    @JavascriptInterface
+    fun pyCall(projectId: String, reqJson: String): String {
+        return try {
+            val mod = ensurePyHost()
+                ?: return JSONObject().put("ok", false).put("error", "CPython (Chaquopy) не инициализирован").toString()
+            val sid = projectId.ifBlank { "default" }
+            val projDir = store.safeProjectDir(sid)
+            val enriched = try {
+                val obj = JSONObject(reqJson)
+                val op = obj.optString("op")
+                if ((op == "reset" || op == "sync_meta") && projDir != null && !obj.has("gameDir")) {
+                    obj.put("gameDir", projDir.absolutePath)
+                }
+                obj.toString()
+            } catch (_: Exception) {
+                reqJson
+            }
+            mod.callAttr("handle_request_json", sid, enriched).toString()
+        } catch (t: Throwable) {
+            JSONObject()
+                .put("ok", false)
+                .put("error", "${t.message ?: t.javaClass.simpleName}")
+                .toString()
         }
     }
 

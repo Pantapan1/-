@@ -8,6 +8,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.zip.CRC32
 import java.util.zip.Deflater
+import java.util.zip.ZipInputStream
 
 /**
  * Упаковщик нативных десктопных сборок (Windows .exe и Linux x86_64) прямо на телефоне.
@@ -33,8 +34,8 @@ class DesktopPacker(
                 "Не найден шаблон runner_win.exe. Соберите RenPocket Studio через GitHub Actions или загрузите раннер во вкладке «Экспорт»."
             )
 
-        onProgress(55, "Упаковываю ресурсы RNPKDATA...")
-        val payload = buildPayload(projectId, bundle)
+        onProgress(55, "Упаковываю игру, скрипты и встроенный CPython...")
+        val payload = buildPayload(projectId, bundle, includeWinPython = true)
         val safeVer = ver.replace(Regex("[^0-9A-Za-z._-]"), "_")
         val outExe = File(store.exportsRoot, "${slug}-v${safeVer}-win-x64.exe")
 
@@ -65,7 +66,7 @@ class DesktopPacker(
             )
 
         onProgress(55, "Упаковываю ресурсы RNPKDATA...")
-        val payload = buildPayload(projectId, bundle)
+        val payload = buildPayload(projectId, bundle, includeWinPython = false)
         val binStream = ByteArrayOutputStream(runnerBytes.size + payload.bytes.size + 32)
         binStream.write(runnerBytes)
         binStream.write(payload.bytes)
@@ -94,14 +95,36 @@ class DesktopPacker(
         onProgress(84, "Упаковываю ZIP с Unix-правами 0755...")
         val safeVer = ver.replace(Regex("[^0-9A-Za-z._-]"), "_")
         val outZip = File(store.exportsRoot, "${slug}-v${safeVer}-linux-x64.zip")
-        writeUnixZip(
-            outZip,
-            listOf(
-                UnixZipEntry(slug, linuxBinary, isExec = true),
-                UnixZipEntry("run.sh", runSh.toByteArray(Charsets.UTF_8), isExec = true),
-                UnixZipEntry("README.txt", readme.toByteArray(Charsets.UTF_8), isExec = false)
-            )
+        val iconBytes = File(bundle.dir, "icon.png").takeIf { it.exists() }?.readBytes()
+            ?: try { store.loadPlayerBytesAsset("default_icon.png") } catch (_: Exception) { null }
+        val desktopFile = """
+            [Desktop Entry]
+            Type=Application
+            Name=$title
+            Exec=sh -c 'DIR="${'$'}(dirname "${'$'}0")"; "${'$'}DIR/run.sh"' %k
+            Icon=$slug
+            Terminal=false
+            Categories=Game;
+        """.trimIndent() + "\n"
+        val installSh = """
+            #!/usr/bin/env bash
+            set -e
+            DIR="${'$'}(cd "${'$'}(dirname "${'$'}0")" && pwd)"
+            mkdir -p "${'$'}HOME/.local/share/applications" "${'$'}HOME/.local/share/icons"
+            cp "${'$'}DIR/icon.png" "${'$'}HOME/.local/share/icons/$slug.png" || true
+            sed "s|^Exec=.*|Exec="${'$'}DIR/run.sh"|" "${'$'}DIR/$slug.desktop" > "${'$'}HOME/.local/share/applications/$slug.desktop"
+            chmod +x "${'$'}HOME/.local/share/applications/$slug.desktop"
+            echo "Ярлык установлен в меню приложений."
+        """.trimIndent() + "\n"
+        val zipItems = mutableListOf(
+            UnixZipEntry(slug, linuxBinary, isExec = true),
+            UnixZipEntry("run.sh", runSh.toByteArray(Charsets.UTF_8), isExec = true),
+            UnixZipEntry("$slug.desktop", desktopFile.toByteArray(Charsets.UTF_8), isExec = true),
+            UnixZipEntry("install_desktop.sh", installSh.toByteArray(Charsets.UTF_8), isExec = true),
+            UnixZipEntry("README.txt", readme.toByteArray(Charsets.UTF_8), isExec = false)
         )
+        if (iconBytes != null) zipItems.add(UnixZipEntry("icon.png", iconBytes, isExec = false))
+        writeUnixZip(outZip, zipItems)
 
         onProgress(100, "Linux-архив готов: ${outZip.name}")
         return outZip
@@ -109,19 +132,52 @@ class DesktopPacker(
 
     private data class PayloadData(val fileCount: Int, val bytes: ByteArray)
 
-    private fun buildPayload(projectId: String, bundle: ProjectStore.ProjectBundle): PayloadData {
+    private fun buildPayload(
+        projectId: String,
+        bundle: ProjectStore.ProjectBundle,
+        includeWinPython: Boolean
+    ): PayloadData {
         val entries = mutableListOf<Pair<String, ByteArray>>()
         entries.add("index.html" to store.loadPlayerTextAsset("renpocket_player.html").toByteArray(Charsets.UTF_8))
         entries.add("renpocket_player.css" to store.loadPlayerTextAsset("renpocket_player.css").toByteArray(Charsets.UTF_8))
         entries.add("renpocket_engine.js" to store.loadPlayerTextAsset("renpocket_engine.js").toByteArray(Charsets.UTF_8))
+        entries.add("rnpk_py_host.py" to store.loadPlayerTextAsset("rnpk_py_host.py").toByteArray(Charsets.UTF_8))
         entries.add("project.json" to store.buildRuntimeProjectJson(projectId, "./").toString(2).toByteArray(Charsets.UTF_8))
 
         for ((name, txt) in bundle.scripts) {
             entries.add(name to txt.toByteArray(Charsets.UTF_8))
         }
+        for ((pyName, pyTxt) in bundle.pyModules) {
+            entries.add(pyName to pyTxt.toByteArray(Charsets.UTF_8))
+        }
         for (rel in bundle.mediaPaths) {
             val f = File(bundle.dir, rel)
             if (f.exists()) entries.add(rel to f.readBytes())
+        }
+
+        if (includeWinPython) {
+            val pyZip = runtimeHelper.openRuntimeBytes("python_win_embed.zip")
+            if (pyZip != null) {
+                ZipInputStream(pyZip.inputStream()).use { zis ->
+                    while (true) {
+                        val ze = zis.nextEntry ?: break
+                        if (ze.isDirectory) continue
+                        val cleanName = ze.name.replace("\\", "/").trimStart('/')
+                        if (cleanName.contains("..")) continue
+                        val rawData = zis.readBytes()
+                        val finalData = if (cleanName.lowercase().endsWith("._pth")) {
+                            val lines = String(rawData, Charsets.UTF_8).lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toMutableList()
+                            if (!lines.contains(".")) lines.add(".")
+                            if (!lines.contains("..")) lines.add("..")
+                            if (!lines.contains("import site")) lines.add("import site")
+                            (lines.joinToString("\r\n") + "\r\n").toByteArray(Charsets.UTF_8)
+                        } else {
+                            rawData
+                        }
+                        entries.add("python_embed/$cleanName" to finalData)
+                    }
+                }
+            }
         }
 
         val out = ByteArrayOutputStream()

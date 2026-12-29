@@ -7,7 +7,9 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
+import android.window.OnBackInvokedDispatcher
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.webkit.JavascriptInterface
@@ -17,13 +19,20 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.chaquo.python.PyObject
+import com.chaquo.python.Python
+import com.chaquo.python.android.AndroidPlatform
+import org.json.JSONObject
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.io.IOException
 import java.util.Locale
 
 class PlayerActivity : Activity() {
 
     private lateinit var webView: WebView
+    private var pyHostModule: PyObject? = null
+    private lateinit var gamePyDir: File
 
     private inner class PlayerBridge {
         @JavascriptInterface
@@ -41,18 +50,79 @@ class PlayerActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun pyCall(reqJson: String): String {
+            return try {
+                val mod = pyHostModule ?: initPythonHost()
+                if (mod == null) {
+                    JSONObject().put("ok", false).put("error", "CPython не инициализирован").toString()
+                } else {
+                    val enriched = enrichGameDir(reqJson)
+                    mod.callAttr("handle_request_json", "player", enriched).toString()
+                }
+            } catch (t: Throwable) {
+                JSONObject()
+                    .put("ok", false)
+                    .put("error", "${t.message ?: t.javaClass.simpleName}")
+                    .toString()
+            }
+        }
+
+        @JavascriptInterface
         fun exitGame() {
             runOnUiThread { finish() }
+        }
+    }
+
+    private fun enrichGameDir(reqJson: String): String {
+        return try {
+            val obj = JSONObject(reqJson)
+            val op = obj.optString("op")
+            if ((op == "reset" || op == "sync_meta") && !obj.has("gameDir")) {
+                obj.put("gameDir", gamePyDir.absolutePath)
+            }
+            obj.toString()
+        } catch (_: Exception) {
+            reqJson
+        }
+    }
+
+    private fun extractUserPythonModules() {
+        gamePyDir = File(filesDir, "game_py").apply { mkdirs() }
+        try {
+            val names = assets.list("game") ?: return
+            for (name in names) {
+                if (!name.endsWith(".py") || name == "rnpk_py_host.py") continue
+                assets.open("game/$name").use { inp ->
+                    File(gamePyDir, name).outputStream().use { out -> inp.copyTo(out) }
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun initPythonHost(): PyObject? {
+        return try {
+            if (!Python.isStarted()) {
+                Python.start(AndroidPlatform(applicationContext))
+            }
+            val mod = Python.getInstance().getModule("rnpk_py_host")
+            pyHostModule = mod
+            mod
+        } catch (_: Throwable) {
+            null
         }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.decorView.setBackgroundColor(Color.parseColor("#07090f"))
+        window.decorView.setBackgroundColor(Color.parseColor("#000000"))
+
+        extractUserPythonModules()
+        initPythonHost()
 
         webView = WebView(this).apply {
-            setBackgroundColor(Color.parseColor("#07090f"))
+            setBackgroundColor(Color.parseColor("#000000"))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
@@ -83,12 +153,57 @@ class PlayerActivity : Activity() {
         setContentView(webView)
         enableImmersiveMode()
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT
+            ) {
+                handleHardwareBack()
+            }
+        }
+
         if (savedInstanceState == null) {
             webView.loadUrl("https://$VIRTUAL_HOST/index.html")
         } else {
             webView.restoreState(savedInstanceState)
         }
     }
+
+    private var lastBackAt = 0L
+
+    private fun handleHardwareBack() {
+        webView.evaluateJavascript(
+            "window.RenPocketEngine && window.RenPocketEngine.handleBack ? String(window.RenPocketEngine.handleBack()) : 'exit';"
+        ) { res ->
+            val clean = res?.trim('"') ?: "exit"
+            if (clean == "handled") {
+                return@evaluateJavascript
+            }
+            val now = System.currentTimeMillis()
+            if (now - lastBackAt < 1800L) {
+                finish()
+            } else {
+                lastBackAt = now
+                webView.evaluateJavascript(
+                    "window.RenPocketEngine && window.RenPocketEngine.showNotify && window.RenPocketEngine.showNotify('Нажмите «Назад» ещё раз для выхода');",
+                    null
+                )
+            }
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        handleHardwareBack()
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_BACK) {
+            handleHardwareBack()
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
 
     private fun serveAsset(uri: Uri): WebResourceResponse {
         val rawPath = uri.path?.removePrefix("/")?.ifEmpty { "index.html" } ?: "index.html"
@@ -113,7 +228,7 @@ class PlayerActivity : Activity() {
             lower.endsWith(".js") || lower.endsWith(".mjs") -> "application/javascript"
             lower.endsWith(".css") -> "text/css"
             lower.endsWith(".json") -> "application/json"
-            lower.endsWith(".rpy") || lower.endsWith(".txt") -> "text/plain"
+            lower.endsWith(".rpy") || lower.endsWith(".py") || lower.endsWith(".txt") -> "text/plain"
             lower.endsWith(".png") -> "image/png"
             lower.endsWith(".jpg") || lower.endsWith(".jpeg") -> "image/jpeg"
             lower.endsWith(".webp") -> "image/webp"
@@ -124,6 +239,11 @@ class PlayerActivity : Activity() {
             lower.endsWith(".wav") -> "audio/wav"
             lower.endsWith(".m4a") -> "audio/mp4"
             lower.endsWith(".woff2") -> "font/woff2"
+            lower.endsWith(".woff") -> "font/woff"
+            lower.endsWith(".ttf") -> "font/ttf"
+            lower.endsWith(".otf") -> "font/otf"
+            lower.endsWith(".mp4") -> "video/mp4"
+            lower.endsWith(".webm") -> "video/webm"
             else -> "application/octet-stream"
         }
     }
@@ -159,13 +279,15 @@ class PlayerActivity : Activity() {
     }
 
     override fun onPause() {
-        super.onPause()
+        webView.evaluateJavascript("window.RenPocketEngine && window.RenPocketEngine.onAppPause && window.RenPocketEngine.onAppPause();", null)
         webView.onPause()
+        super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
         webView.onResume()
+        webView.evaluateJavascript("window.RenPocketEngine && window.RenPocketEngine.onAppResume && window.RenPocketEngine.onAppResume();", null)
     }
 
     override fun onDestroy() {

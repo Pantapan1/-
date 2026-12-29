@@ -12,55 +12,182 @@
       <div id="rp-bg-prev"></div>
       <div id="rp-bg-layer"></div>
       <div id="rp-chars-layer"></div>
+      <canvas id="rp-fx-canvas"></canvas>
+      <div id="rp-text-overlay"></div>
       <div id="rp-flash-layer"></div>
       <div id="rp-click-catch"></div>
 
+      <!-- Speech Bubble Mode -->
+      <div id="rp-bubble">
+        <div id="rp-bubble-who"></div>
+        <div id="rp-bubble-text"></div>
+      </div>
+
+      <!-- Classic Ren'Py NVL screen -->
+      <div id="rp-nvl-box"></div>
       <div id="rp-centered"><div id="rp-centered-text"></div></div>
+
+      <!-- Classic Ren'Py top-left Skip Indicator -->
+      <div id="rp-skip-indicator">
+        <span>Пропуск</span>
+        <span class="rp-skip-tri">▸</span>
+        <span class="rp-skip-tri">▸</span>
+        <span class="rp-skip-tri">▸</span>
+      </div>
+
+      <!-- Classic Ren'Py top-left Notify bar -->
       <div id="rp-notify"></div>
 
-      <div id="rp-choices"></div>
+      <!-- Achievement Toast -->
+      <div id="rp-ach-toast">
+        <div class="rp-ach-toast-badge">★</div>
+        <div class="rp-ach-toast-meta">
+          <div class="rp-ach-toast-k">Достижение</div>
+          <div id="rp-ach-toast-title" class="rp-ach-toast-t"></div>
+        </div>
+      </div>
 
+      <!-- Classic Ren'Py Choice screen -->
+      <div id="rp-choices"></div>
+      <div id="rp-screens-layer"></div>
+
+      <!-- Restore UI button when dialogue window is hidden -->
+      <button id="rp-ui-restore" type="button">Показать окно</button>
+
+      <!-- Exact Ren'Py 8 Say Screen (namebox + textbox + side image + ctc + quick_menu) -->
       <div id="rp-dialogue-wrap">
+        <img id="rp-side-portrait" alt="" />
         <div id="rp-namebox"></div>
         <div id="rp-textbox">
-          <div id="rp-text"></div>
-          <div id="rp-ctc"></div>
+          <div id="rp-text-col">
+            <div id="rp-text"></div>
+          </div>
+          <div id="rp-ctc" aria-hidden="true"></div>
           <div id="rp-quickmenu">
             <button class="rp-qbtn" data-act="rollback">Назад</button>
             <button class="rp-qbtn" data-act="history">История</button>
             <button class="rp-qbtn" data-act="skip">Пропуск</button>
             <button class="rp-qbtn" data-act="auto">Авто</button>
+            <button class="rp-qbtn" data-act="save">Сохранить</button>
             <button class="rp-qbtn" data-act="qsave">Б.Сохр</button>
             <button class="rp-qbtn" data-act="qload">Б.Загр</button>
-            <button class="rp-qbtn" data-act="save">Сохр</button>
-            <button class="rp-qbtn" data-act="load">Загр</button>
-            <button class="rp-qbtn" data-act="prefs">Настр</button>
-            <button class="rp-qbtn" data-act="menu">Меню</button>
+            <button class="rp-qbtn" data-act="prefs">Опции</button>
+          </div>
+          <div id="rp-quick-utils">
+            <button class="rp-qbtn rp-qutil" data-act="hideui" title="Скрыть окно">Скрыть</button>
+            <button class="rp-qbtn rp-qutil" data-act="debug" title="Консоль отладки">Лог</button>
           </div>
         </div>
       </div>
 
+      <!-- Exact Ren'Py 8 Main Menu Screen -->
       <div id="rp-main-menu">
-        <div class="rp-mm-panel">
-          <div class="rp-mm-title" id="rp-mm-title">Visual Novel</div>
-          <div class="rp-mm-version" id="rp-mm-version">v1.0.0</div>
-          <button class="rp-mm-btn" data-mm="start">Начать игру</button>
+        <div class="rp-mm-overlay"></div>
+        <div class="rp-mm-rail">
+          <button class="rp-mm-btn" data-mm="start">Начать</button>
           <button class="rp-mm-btn" data-mm="load">Загрузить</button>
           <button class="rp-mm-btn" data-mm="prefs">Настройки</button>
+          <button class="rp-mm-btn" data-mm="gallery">Галерея</button>
+          <button class="rp-mm-btn" data-mm="achievements">Достижения</button>
           <button class="rp-mm-btn" data-mm="about">Об игре</button>
+          <button class="rp-mm-btn" data-mm="help">Помощь</button>
           <button class="rp-mm-btn" data-mm="quit" id="rp-mm-quit" style="display:none;">Выход</button>
+        </div>
+        <div class="rp-mm-brand">
+          <div class="rp-mm-title" id="rp-mm-title">Visual Novel</div>
+          <div class="rp-mm-version" id="rp-mm-version">v1.0.0</div>
         </div>
       </div>
 
-      <div id="rp-modal">
-        <div class="rp-modal-card">
-          <div class="rp-modal-head">
-            <span id="rp-modal-title">Окно</span>
-            <button class="rp-modal-close" id="rp-modal-close">×</button>
+      <!-- Video Cutscene Layer -->
+      <div id="rp-video-layer">
+        <video id="rp-video-el" playsinline></video>
+        <button id="rp-video-skip" type="button">Пропустить</button>
+      </div>
+
+      <!-- Exact Ren'Py 8 Confirm Screen -->
+      <div id="rp-confirm">
+        <div class="rp-confirm-frame">
+          <div id="rp-confirm-msg" class="rp-confirm-msg">Вы уверены?</div>
+          <div class="rp-confirm-btns">
+            <button id="rp-confirm-yes" type="button" class="rp-confirm-btn">Да</button>
+            <button id="rp-confirm-no" type="button" class="rp-confirm-btn">Нет</button>
           </div>
-          <div class="rp-modal-body" id="rp-modal-body"></div>
         </div>
       </div>
+
+      <!-- In-game Input Prompt Modal (renpy.input / ввод) -->
+      <div id="rp-input-modal">
+        <div class="rp-inp-card">
+          <div id="rp-input-prompt" class="rp-inp-prompt">Введите текст:</div>
+          <input id="rp-input-field" type="text" class="rp-inp-field" autocomplete="off" />
+          <div class="rp-inp-btns">
+            <button id="rp-input-cancel" type="button" class="rp-inp-btn muted">Отмена</button>
+            <button id="rp-input-ok" type="button" class="rp-inp-btn primary">ОК</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CG Lightbox -->
+      <div id="rp-lightbox">
+        <img id="rp-lightbox-img" alt="CG" />
+        <div id="rp-lightbox-cap"></div>
+      </div>
+
+      <!-- Debug Console & CPython REPL Drawer -->
+      <div id="rp-debug-panel">
+        <div class="rp-dbg-head">
+          <div class="rp-dbg-tabs">
+            <button class="rp-dbg-tab active" data-dbg="console">Консоль</button>
+            <button class="rp-dbg-tab" data-dbg="vars">Переменные</button>
+            <button class="rp-dbg-tab" data-dbg="stack">Стек</button>
+          </div>
+          <div class="rp-dbg-ops">
+            <button id="rp-dbg-copy" type="button" title="Копировать лог">Копия</button>
+            <button id="rp-dbg-clear" type="button" title="Очистить">Очист.</button>
+            <button id="rp-dbg-close" type="button" title="Закрыть">×</button>
+          </div>
+        </div>
+        <div id="rp-dbg-body" class="rp-dbg-body"></div>
+        <div class="rp-dbg-repl">
+          <input id="rp-dbg-repl-in" type="text" placeholder="CPython REPL: например, 2+2 или печать(очки)" />
+          <button id="rp-dbg-repl-btn" type="button">Пуск</button>
+        </div>
+      </div>
+
+      <!-- Exact Ren'Py 8 Game Menu Overlay (top-left cyan title + left nav + bottom-left Return + right viewport) -->
+      <div id="rp-modal">
+        <div class="rp-gm-bg"></div>
+        <div class="rp-gm-header">
+          <div class="rp-gm-title" id="rp-modal-title">Окно</div>
+        </div>
+        <div class="rp-gm-shell">
+          <div class="rp-gm-nav" id="rp-gm-nav">
+            <button class="rp-gm-navbtn" data-gm="history">История</button>
+            <button class="rp-gm-navbtn" data-gm="save">Сохранить</button>
+            <button class="rp-gm-navbtn" data-gm="load">Загрузить</button>
+            <button class="rp-gm-navbtn" data-gm="prefs">Настройки</button>
+            <button class="rp-gm-navbtn" data-gm="gallery">Галерея</button>
+            <button class="rp-gm-navbtn" data-gm="achievements">Достижения</button>
+            <button class="rp-gm-navbtn" data-gm="main">Главное меню</button>
+            <button class="rp-gm-navbtn" data-gm="about">Об игре</button>
+            <button class="rp-gm-navbtn" data-gm="help">Помощь</button>
+            <button class="rp-gm-navbtn" data-gm="quit" id="rp-gm-quit" style="display:none;">Выход</button>
+            <button class="rp-gm-navbtn rp-gm-return" id="rp-modal-close">Вернуться</button>
+          </div>
+          <div class="rp-gm-content">
+            <div class="rp-gm-body" id="rp-modal-body"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clean boot splash -->
+      <div id="rp-splash">
+        <div class="rp-splash-title" id="rp-splash-title">RenPocket</div>
+        <div class="rp-splash-bar"><div></div></div>
+      </div>
+
+      <input id="rp-save-file-in" type="file" accept=".json,application/json" style="display:none;" />
     </div>
   </div>
   <script src="renpocket_engine.js"></script>
@@ -81,7 +208,8 @@
             window.RenPocketEngine.boot(proj, { startLabel, autoplay });
           })
           .catch(function (err) {
-            window.RenPocketEngine.showError("Ошибка загрузки проекта:\n" + err.message);
+            window.RenPocketEngine.showError("Ошибка загрузки проекта:
+" + err.message);
           });
       }
     })();

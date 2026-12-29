@@ -1,3 +1,7 @@
+/*
+ * RenPocket v3.12 — Exact Ren'Py 8 Default GUI Clone (1280x720 virtual proportions)
+ * Colors match stock Ren'Py 8 gui.rpy verbatim.
+ */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -7,16 +11,24 @@
 }
 
 :root {
-  --rp-bg: #07090f;
-  --rp-surface: rgba(12, 16, 28, 0.88);
-  --rp-surface-strong: rgba(15, 20, 34, 0.96);
-  --rp-border: rgba(148, 163, 184, 0.22);
-  --rp-text: #f8fafc;
-  --rp-muted: #94a3b8;
-  --rp-accent: #7c3aed;
-  --rp-accent-2: #22d3ee;
-  --rp-danger: #f43f5e;
-  --rp-font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --rp-bg: #000000;
+  --rp-accent: #0099cc;
+  --rp-hover: #66c1e0;
+  --rp-idle: #888888;
+  --rp-idle-nav: #a4a4a4;
+  --rp-idle-small: #aaaaaa;
+  --rp-selected: #ffffff;
+  --rp-insensitive: rgba(136, 136, 136, 0.5);
+  --rp-muted: #003d51;
+  --rp-hover-muted: #005b7a;
+  --rp-text: #ffffff;
+  --rp-ui-text: #ffffff;
+  --rp-name-color: #ffffff;
+  --rp-box-alpha: 0.80;
+  --rp-font: "DejaVu Sans", "Liberation Sans", "Noto Sans", system-ui, -apple-system, Roboto, sans-serif;
+  --rp-font-text: var(--rp-font);
+  --rp-font-name: var(--rp-font);
+  --rp-font-ui: var(--rp-font);
 }
 
 html, body {
@@ -25,7 +37,7 @@ html, body {
   overflow: hidden;
   background: var(--rp-bg);
   color: var(--rp-text);
-  font-family: var(--rp-font);
+  font-family: var(--rp-font-ui);
 }
 
 #rp-root {
@@ -36,7 +48,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 50% 35%, #161b2e 0%, #07090f 100%);
+  background: #000000;
 }
 
 #rp-stage {
@@ -47,47 +59,38 @@ html, body {
   max-height: 56.25vw;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: #05070c;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.72);
+  background: #000000;
+  container-type: size;
 }
 
-#rp-bg-layer {
+/* Backgrounds & Transition Layers */
+#rp-bg-layer, #rp-bg-prev {
   position: absolute;
   inset: 0;
-  background-color: #090c16;
+  background-color: #000000;
   background-size: cover;
   background-position: center;
-  transition: opacity 0.45s ease;
+  transition: opacity 0.45s ease, filter 0.35s ease;
 }
+#rp-bg-prev { opacity: 0; pointer-events: none; }
 
-#rp-bg-prev {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  background-position: center;
-  opacity: 0;
-  pointer-events: none;
-}
-
+/* Characters */
 #rp-chars-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
   overflow: hidden;
 }
-
 .rp-char {
   position: absolute;
   bottom: 0;
-  height: 88%;
+  height: 92%;
   max-width: 48%;
   object-fit: contain;
   object-position: bottom center;
   transform: translateX(-50%);
-  transition: left 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease, transform 0.32s ease;
-  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.45));
+  transition: left 0.35s ease, opacity 0.3s ease;
 }
-
 .rp-char.pos-left { left: 22%; }
 .rp-char.pos-center, .rp-char.pos-truecenter { left: 50%; }
 .rp-char.pos-right { left: 78%; }
@@ -95,7 +98,59 @@ html, body {
 .rp-char.pos-farright { left: 90%; }
 .rp-char.pos-offscreenleft { left: -30%; opacity: 0; }
 .rp-char.pos-offscreenright { left: 130%; opacity: 0; }
-.rp-char.dimmed { filter: brightness(0.72) drop-shadow(0 8px 24px rgba(0, 0, 0, 0.45)); }
+.rp-char.dimmed { filter: brightness(0.76); }
+.rp-char-layered { width: 45%; height: 92%; }
+.rp-char-layered img {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+@keyframes rp-anim-moveinleft { from { transform: translateX(-160%); opacity: 0.4; } to { transform: translateX(-50%); opacity: 1; } }
+@keyframes rp-anim-moveinright { from { transform: translateX(60%); opacity: 0.4; } to { transform: translateX(-50%); opacity: 1; } }
+@keyframes rp-anim-zoomin { from { transform: translateX(-50%) scale(0.75); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+@keyframes rp-anim-fadein { from { opacity: 0; } to { opacity: 1; } }
+.rp-char.enter-moveinleft { animation: rp-anim-moveinleft 0.42s ease-out; }
+.rp-char.enter-moveinright { animation: rp-anim-moveinright 0.42s ease-out; }
+.rp-char.enter-zoomin { animation: rp-anim-zoomin 0.35s ease-out; }
+.rp-char.enter-fade, .rp-char.enter-dissolve { animation: rp-anim-fadein 0.38s ease; }
+
+@keyframes rp-exit-fade { from { opacity: 1; } to { opacity: 0; } }
+@keyframes rp-exit-left { from { transform: translateX(-50%); opacity: 1; } to { transform: translateX(-160%); opacity: 0; } }
+@keyframes rp-exit-right { from { transform: translateX(-50%); opacity: 1; } to { transform: translateX(60%); opacity: 0; } }
+@keyframes rp-exit-zoom { from { transform: translateX(-50%) scale(1); opacity: 1; } to { transform: translateX(-50%) scale(0.75); opacity: 0; } }
+.rp-char.exit-fade, .rp-char.exit-dissolve { animation: rp-exit-fade 0.30s ease forwards; }
+.rp-char.exit-moveinleft { animation: rp-exit-left 0.32s ease forwards; }
+.rp-char.exit-moveinright { animation: rp-exit-right 0.32s ease forwards; }
+.rp-char.exit-zoomin { animation: rp-exit-zoom 0.30s ease forwards; }
+
+/* Weather canvas & flash */
+#rp-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 14;
+}
+#rp-text-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+.rp-float-text {
+  position: absolute;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(16px, 3.6cqh, 34px);
+  color: var(--rp-text);
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.9);
+  text-align: center;
+  padding: 6px 16px;
+}
+.rp-float-text.pos-center, .rp-float-text.pos-truecenter { left: 50%; }
+.rp-float-text.pos-left { left: 25%; }
+.rp-float-text.pos-right { left: 75%; }
 
 #rp-flash-layer {
   position: absolute;
@@ -103,89 +158,104 @@ html, body {
   background: #ffffff;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.22s ease;
   z-index: 12;
 }
+#rp-stage.anim-vpunch { animation: rp-vpunch 0.3s ease; }
+#rp-stage.anim-hpunch { animation: rp-hpunch 0.3s ease; }
+@keyframes rp-vpunch { 0%,100%{transform:translateY(0)} 22%{transform:translateY(-10px)} 48%{transform:translateY(8px)} 74%{transform:translateY(-4px)} }
+@keyframes rp-hpunch { 0%,100%{transform:translateX(0)} 22%{transform:translateX(-11px)} 48%{transform:translateX(9px)} 74%{transform:translateX(-4px)} }
 
-#rp-stage.anim-vpunch {
-  animation: rp-vpunch 0.32s ease;
-}
+#rp-click-catch { position: absolute; inset: 0; z-index: 10; cursor: pointer; }
 
-#rp-stage.anim-hpunch {
-  animation: rp-hpunch 0.32s ease;
-}
-
-@keyframes rp-vpunch {
-  0%, 100% { transform: translateY(0); }
-  20% { transform: translateY(-10px); }
-  45% { transform: translateY(9px); }
-  70% { transform: translateY(-5px); }
-  88% { transform: translateY(3px); }
-}
-
-@keyframes rp-hpunch {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-12px); }
-  45% { transform: translateX(10px); }
-  70% { transform: translateX(-6px); }
-  88% { transform: translateX(3px); }
-}
-
-/* Centered narration card */
+/* Classic Ren'Py 8 Centered Text */
 #rp-centered {
   position: absolute;
   inset: 0;
   display: none;
   align-items: center;
   justify-content: center;
-  padding: 6%;
+  padding: 6% 12%;
   text-align: center;
-  background: rgba(7, 9, 15, 0.45);
+  background: rgba(0, 0, 0, 0.50);
   z-index: 18;
   cursor: pointer;
 }
-
 #rp-centered.visible { display: flex; }
-
 #rp-centered-text {
-  font-size: clamp(18px, 3.2vw, 34px);
-  line-height: 1.4;
-  font-weight: 600;
-  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.85);
+  font-family: var(--rp-font-text);
+  font-size: clamp(16px, 3.6cqh, 34px);
+  line-height: 1.42;
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
 }
 
-/* Notify Toast */
+/* ==================== Exact Ren'Py 8 Skip Indicator & Notify ==================== */
+#rp-skip-indicator {
+  position: absolute;
+  top: clamp(8px, 1.4cqh, 12px);
+  left: 0;
+  z-index: 36;
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: clamp(4px, 0.7cqh, 6px) clamp(26px, 4cqw, 52px) clamp(4px, 0.7cqh, 6px) clamp(12px, 1.4cqw, 18px);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.72) 68%, rgba(0, 0, 0, 0) 100%);
+  color: #ffffff;
+  font-size: clamp(11px, 2.2cqh, 17px);
+  pointer-events: none;
+}
+#rp-skip-indicator.visible { display: flex; }
+@keyframes rp-skip-blink { 0%, 100% { opacity: 0.25; } 35% { opacity: 1; } }
+.rp-skip-tri { color: var(--rp-accent); font-size: 0.95em; animation: rp-skip-blink 1.2s infinite; }
+.rp-skip-tri:nth-of-type(2) { animation-delay: 0.2s; }
+.rp-skip-tri:nth-of-type(3) { animation-delay: 0.4s; }
+
 #rp-notify {
   position: absolute;
-  top: 5%;
-  left: 50%;
-  transform: translateX(-50%) translateY(-12px);
-  background: rgba(15, 20, 34, 0.94);
-  border: 1px solid rgba(34, 211, 238, 0.45);
-  color: #e0f2fe;
-  padding: 8px 18px;
-  border-radius: 999px;
-  font-size: clamp(12px, 1.5vw, 15px);
+  top: clamp(36px, 6.2cqh, 54px);
+  left: 0;
+  z-index: 35;
+  padding: clamp(5px, 0.9cqh, 8px) clamp(32px, 5cqw, 64px) clamp(5px, 0.9cqh, 8px) clamp(12px, 1.4cqw, 18px);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.75) 70%, rgba(0, 0, 0, 0) 100%);
+  color: #ffffff;
+  font-size: clamp(11px, 2.2cqh, 17px);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s ease, transform 0.25s ease;
-  z-index: 35;
+  transition: opacity 0.25s ease;
 }
+#rp-notify.visible { opacity: 1; }
 
-#rp-notify.visible {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
-/* Click area for advancing dialogue */
-#rp-click-catch {
+/* Achievement slide-in toast (Ren'Py sharp flat style) */
+#rp-ach-toast {
   position: absolute;
-  inset: 0;
-  z-index: 10;
-  cursor: pointer;
+  top: 12px;
+  right: 12px;
+  z-index: 48;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: rgba(0, 0, 0, 0.88);
+  border: 1px solid var(--rp-accent);
+  border-radius: 0;
+  transform: translateX(130%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.26s ease, opacity 0.26s ease;
 }
+#rp-ach-toast.visible { transform: translateX(0); opacity: 1; }
+.rp-ach-toast-badge {
+  width: 26px; height: 26px;
+  background: var(--rp-accent);
+  color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+.rp-ach-toast-k { font-size: 10px; color: var(--rp-hover); text-transform: uppercase; letter-spacing: 0.06em; }
+.rp-ach-toast-t { font-size: 13px; color: #ffffff; font-weight: 400; }
 
-/* Choice menu */
+/* ==================== Exact Ren'Py 8 Choice Menu ==================== */
 #rp-choices {
   position: absolute;
   inset: 0;
@@ -193,336 +263,922 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(8px, 1.6vh, 14px);
-  padding: 6% 12%;
-  background: rgba(5, 7, 13, 0.35);
+  gap: clamp(10px, 2.2cqh, 22px);
+  padding: 4% 6%;
+  background: transparent;
   z-index: 25;
 }
-
 #rp-choices.visible { display: flex; }
 
 .rp-choice-btn {
-  width: 100%;
-  max-width: 680px;
-  min-height: 44px;
-  padding: clamp(10px, 1.8vh, 15px) 22px;
-  background: rgba(15, 20, 36, 0.92);
-  border: 1.5px solid rgba(124, 58, 237, 0.55);
-  border-radius: 12px;
-  color: var(--rp-text);
-  font-family: var(--rp-font);
-  font-size: clamp(14px, 1.9vw, 19px);
-  font-weight: 500;
+  width: min(790px, 68%);
+  min-height: clamp(32px, 5.4cqh, 44px);
+  padding: clamp(7px, 1.3cqh, 11px) clamp(24px, 4cqw, 64px);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.72) 10%, rgba(0, 0, 0, 0.72) 90%, rgba(0, 0, 0, 0) 100%);
+  border: none;
+  border-radius: 0;
+  color: #cccccc;
+  font-family: var(--rp-font-ui);
+  font-size: clamp(13px, 3.05cqh, 22px);
+  font-weight: 400;
   text-align: center;
   cursor: pointer;
-  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
-  backdrop-filter: blur(8px);
+  transition: color 0.1s ease, background 0.1s ease;
 }
-
 .rp-choice-btn:hover, .rp-choice-btn:active {
-  background: rgba(99, 102, 241, 0.35);
-  border-color: var(--rp-accent-2);
-  transform: scale(1.015);
+  color: var(--rp-accent);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 32, 46, 0.86) 10%, rgba(0, 32, 46, 0.86) 90%, rgba(0, 0, 0, 0) 100%);
 }
 
-/* Dialogue box */
+/* ==================== Exact Ren'Py 8 Say Screen (gui.rpy proportions) ==================== */
 #rp-dialogue-wrap {
   position: absolute;
-  left: 3%;
-  right: 3%;
-  bottom: 2.5%;
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 20;
   display: none;
   flex-direction: column;
   pointer-events: none;
 }
-
 #rp-dialogue-wrap.visible { display: flex; }
 
-#rp-namebox {
-  align-self: flex-start;
-  margin-left: 14px;
-  margin-bottom: -1px;
-  padding: 5px 18px;
-  background: var(--rp-surface-strong);
-  border: 1px solid var(--rp-border);
-  border-bottom: none;
-  border-radius: 10px 10px 0 0;
-  font-size: clamp(13px, 1.85vw, 19px);
-  font-weight: 700;
-  letter-spacing: 0.01em;
+/* Side image sits flush bottom-left overlapping textbox edge (exact Ren'Py `side`) */
+#rp-side-portrait {
   display: none;
+  position: absolute;
+  left: 1.5%;
+  bottom: 0;
+  height: 122%;
+  max-width: 18%;
+  object-fit: contain;
+  object-position: bottom left;
+  z-index: 23;
+  pointer-events: none;
 }
+#rp-side-portrait.visible { display: block; }
 
+/* gui.name_xpos = 240/1280 (18.75%), floating clean above textbox */
+#rp-namebox {
+  position: relative;
+  align-self: flex-start;
+  margin-left: 18.75%;
+  margin-bottom: -2px;
+  padding: clamp(2px, 0.45cqh, 5px) clamp(12px, 1.8cqw, 26px) clamp(3px, 0.55cqh, 6px) clamp(4px, 0.5cqw, 8px);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.48) 72%, rgba(0, 0, 0, 0) 100%);
+  color: var(--rp-name-color);
+  font-family: var(--rp-font-name);
+  font-size: clamp(14px, 4.16cqh, 30px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  border: none;
+  border-radius: 0;
+  display: none;
+  z-index: 22;
+}
 #rp-namebox.visible { display: inline-block; }
 
+/* gui.textbox_height = 185/720 (25.7%) */
 #rp-textbox {
   position: relative;
-  background: linear-gradient(180deg, rgba(14, 18, 30, 0.90) 0%, rgba(10, 13, 22, 0.94) 100%);
-  border: 1px solid var(--rp-border);
-  border-radius: 12px;
-  padding: clamp(12px, 2.2vh, 20px) clamp(16px, 2.8vw, 28px) clamp(26px, 4.2vh, 34px);
-  min-height: clamp(82px, 21vh, 165px);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  width: 100%;
+  height: clamp(104px, 25.7cqh, 232px);
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, calc(var(--rp-box-alpha) * 0.72)) 12%,
+    rgba(0, 0, 0, var(--rp-box-alpha)) 30%,
+    rgba(0, 0, 0, calc(var(--rp-box-alpha) * 1.06)) 100%
+  );
+  padding: clamp(14px, 3.0cqh, 26px) 20.94% clamp(22px, 4.2cqh, 32px) 20.94%;
   pointer-events: auto;
   cursor: pointer;
+  border: none;
+  border-radius: 0;
 }
-
+#rp-textbox.has-custom-bg {
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+#rp-text-col {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
 #rp-text {
-  font-size: clamp(14px, 2.05vw, 21px);
-  line-height: 1.48;
-  color: #f8fafc;
+  font-family: var(--rp-font-text);
+  font-size: clamp(12.5px, 3.05cqh, 22px);
+  font-weight: 400;
+  line-height: 1.38;
+  color: var(--rp-text);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
   white-space: pre-wrap;
   word-break: break-word;
 }
+#rp-text a { color: var(--rp-hover); text-decoration: underline; }
 
+/* Classic Ren'Py blinking triangle CTC */
+@keyframes rp-ctc-blink { 0%, 45% { opacity: 0.95; } 55%, 100% { opacity: 0.20; } }
 #rp-ctc {
   position: absolute;
-  right: 16px;
-  bottom: 24px;
+  right: 17%;
+  bottom: clamp(22px, 4.6cqh, 36px);
   width: 0;
   height: 0;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-top: 8px solid var(--rp-accent-2);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 7px solid var(--rp-accent);
   opacity: 0;
-  animation: rp-bob 1s infinite ease-in-out;
+  pointer-events: none;
 }
+#rp-ctc.visible { animation: rp-ctc-blink 1.0s ease-in-out infinite; }
 
-#rp-ctc.visible { opacity: 0.9; }
-
-@keyframes rp-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(4px); }
-}
-
-/* Quick menu */
+/* Classic Ren'Py centered flat quick_menu at yalign 1.0 */
 #rp-quickmenu {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: clamp(2px, 0.55cqh, 6px);
   display: flex;
   flex-wrap: nowrap;
   justify-content: center;
-  gap: clamp(4px, 1vw, 12px);
-  pointer-events: auto;
+  align-items: center;
+  gap: clamp(6px, 1.4cqw, 18px);
+  max-width: 82%;
   overflow-x: auto;
   scrollbar-width: none;
+  pointer-events: auto;
 }
-
 #rp-quickmenu::-webkit-scrollbar { display: none; }
+
+#rp-quick-utils {
+  position: absolute;
+  right: clamp(6px, 1.0cqw, 14px);
+  bottom: clamp(2px, 0.55cqh, 6px);
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 0.8cqw, 10px);
+  pointer-events: auto;
+}
 
 .rp-qbtn {
   background: transparent;
   border: none;
-  color: rgba(203, 213, 225, 0.78);
-  font-size: clamp(9.5px, 1.15vw, 12.5px);
-  font-weight: 600;
-  padding: 4px 6px;
+  border-radius: 0;
+  color: var(--rp-idle-small);
+  font-family: var(--rp-font-ui);
+  font-size: clamp(9px, 1.94cqh, 14px);
+  font-weight: 400;
+  padding: 2px 3px;
   cursor: pointer;
   white-space: nowrap;
-  transition: color 0.12s ease;
+  transition: color 0.1s ease;
 }
+.rp-qbtn.rp-qutil { opacity: 0.60; }
+.rp-qbtn.rp-qutil:hover { opacity: 1; }
+.rp-qbtn:hover, .rp-qbtn:active { color: var(--rp-hover); }
+.rp-qbtn.active { color: var(--rp-selected); }
+.rp-qbtn:disabled, .rp-qbtn.disabled { color: var(--rp-insensitive); cursor: default; }
 
-.rp-qbtn:hover, .rp-qbtn:active, .rp-qbtn.active {
-  color: var(--rp-accent-2);
+/* Hide UI restore chip */
+#rp-ui-restore {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 38;
+  display: none;
+  padding: 4px 12px;
+  background: rgba(0, 0, 0, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0;
+  color: #dddddd;
+  font-family: var(--rp-font-ui);
+  font-size: 12px;
+  cursor: pointer;
 }
+#rp-ui-restore.visible { display: block; }
 
-/* Main Menu */
+/* Speech Bubble Mode */
+#rp-bubble {
+  position: absolute;
+  bottom: 24%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(460px, 78%);
+  background: rgba(16, 20, 26, 0.90);
+  border: 1px solid var(--rp-accent);
+  border-radius: 8px;
+  padding: 12px 16px;
+  z-index: 22;
+  display: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#rp-bubble.visible { display: block; }
+#rp-bubble.pos-left { left: 26%; }
+#rp-bubble.pos-right { left: 74%; }
+#rp-bubble-who { font-weight: 700; font-size: clamp(12px, 2.4cqh, 18px); color: var(--rp-hover); margin-bottom: 4px; }
+#rp-bubble-text { font-family: var(--rp-font-text); font-size: clamp(12.5px, 2.9cqh, 20px); line-height: 1.38; color: #ffffff; }
+
+/* ==================== Exact Ren'Py 8 NVL Screen (2-column) ==================== */
+#rp-nvl-box {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  padding: clamp(24px, 6cqh, 48px) clamp(24px, 6cqw, 80px);
+  overflow-y: auto;
+  display: none;
+  flex-direction: column;
+  gap: clamp(10px, 2.2cqh, 18px);
+  z-index: 21;
+  cursor: pointer;
+}
+#rp-nvl-box.visible { display: flex; }
+.rp-nvl-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(12px, 2.2cqw, 26px);
+  font-family: var(--rp-font-text);
+  font-size: clamp(13px, 3.05cqh, 22px);
+  line-height: 1.4;
+  color: #ffffff;
+}
+.rp-nvl-who {
+  width: 22%;
+  flex-shrink: 0;
+  text-align: right;
+  font-family: var(--rp-font-name);
+  font-weight: 700;
+}
+.rp-nvl-text { flex: 1; min-width: 0; }
+
+/* ==================== Exact Ren'Py 8 Main Menu (gui/overlay/main_menu.png) ==================== */
 #rp-main-menu {
   position: absolute;
   inset: 0;
   z-index: 30;
   display: none;
-  background: linear-gradient(90deg, rgba(8, 10, 18, 0.88) 0%, rgba(8, 10, 18, 0.56) 44%, rgba(8, 10, 18, 0.12) 100%);
-  align-items: center;
+}
+#rp-main-menu.visible { display: block; }
+
+.rp-mm-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.84) 0%,
+    rgba(0, 0, 0, 0.78) 21.5%,
+    rgba(0, 153, 204, 0.16) 21.9%,
+    rgba(0, 0, 0, 0.30) 22.3%,
+    rgba(0, 0, 0, 0.08) 42%,
+    rgba(0, 0, 0, 0) 65%
+  );
+  pointer-events: none;
 }
 
-#rp-main-menu.visible { display: flex; }
-
-.rp-mm-panel {
-  width: min(320px, 48%);
-  margin-left: 6%;
+.rp-mm-rail {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 21.9%;
   display: flex;
   flex-direction: column;
-  gap: clamp(6px, 1.4vh, 12px);
-}
-
-.rp-mm-title {
-  font-size: clamp(20px, 3.6vw, 38px);
-  font-weight: 800;
-  line-height: 1.12;
-  margin-bottom: 4px;
-  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
-}
-
-.rp-mm-version {
-  font-size: clamp(11px, 1.25vw, 13px);
-  color: var(--rp-muted);
-  margin-bottom: clamp(8px, 2vh, 18px);
+  justify-content: center;
+  gap: clamp(2px, 0.7cqh, 6px);
+  padding: 0 1% 0 3.125%;
 }
 
 .rp-mm-btn {
+  display: block;
+  width: 100%;
   text-align: left;
-  min-height: 38px;
-  padding: clamp(7px, 1.3vh, 11px) 16px;
-  background: rgba(18, 23, 38, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  border-radius: 10px;
-  color: var(--rp-text);
-  font-size: clamp(13px, 1.75vw, 17px);
-  font-weight: 600;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: var(--rp-idle-nav);
+  font-family: var(--rp-font-ui);
+  font-size: clamp(13px, 3.05cqh, 22px);
+  font-weight: 400;
+  padding: clamp(3px, 0.55cqh, 5px) 4px;
   cursor: pointer;
-  backdrop-filter: blur(8px);
-  transition: all 0.14s ease;
+  transition: color 0.1s ease;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+.rp-mm-btn:hover, .rp-mm-btn:active { color: var(--rp-hover); }
+
+.rp-mm-brand {
+  position: absolute;
+  right: 3.125%;
+  bottom: 4.5%;
+  text-align: right;
+  max-width: 62%;
+  pointer-events: none;
+}
+.rp-mm-title {
+  font-family: var(--rp-font-ui);
+  font-size: clamp(22px, 6.94cqh, 50px);
+  font-weight: 400;
+  color: var(--rp-accent);
+  line-height: 1.1;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.88);
+}
+.rp-mm-version {
+  font-family: var(--rp-font-ui);
+  font-size: clamp(11px, 3.05cqh, 22px);
+  font-weight: 400;
+  color: #ffffff;
+  margin-top: 2px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
 }
 
-.rp-mm-btn:hover, .rp-mm-btn:active {
-  background: rgba(124, 58, 237, 0.48);
-  border-color: var(--rp-accent-2);
-  padding-left: 22px;
-}
-
-/* Modal screens (Save/Load, History, Prefs, About, Error) */
+/* ==================== Exact Ren'Py 8 Game Menu (Save/Load/Prefs/History/Help/About) ==================== */
 #rp-modal {
   position: absolute;
   inset: 0;
   z-index: 40;
   display: none;
-  align-items: center;
-  justify-content: center;
-  background: rgba(5, 7, 13, 0.78);
-  backdrop-filter: blur(6px);
-  padding: 4%;
+  flex-direction: column;
+  background: #0d0f12;
+  background-size: cover;
+  background-position: center;
 }
-
 #rp-modal.visible { display: flex; }
 
-.rp-modal-card {
-  width: min(680px, 96%);
-  max-height: 88%;
-  display: flex;
-  flex-direction: column;
-  background: #101522;
-  border: 1px solid var(--rp-border);
-  border-radius: 14px;
-  overflow: hidden;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+.rp-gm-bg {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.92) 0%,
+    rgba(0, 0, 0, 0.88) 21.5%,
+    rgba(0, 153, 204, 0.18) 21.9%,
+    rgba(0, 0, 0, 0.78) 22.3%,
+    rgba(0, 0, 0, 0.78) 100%
+  );
+  pointer-events: none;
 }
 
-.rp-modal-head {
+.rp-gm-header {
+  position: relative;
+  z-index: 2;
+  height: clamp(46px, 14.2cqh, 108px);
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--rp-border);
-  font-weight: 700;
-  font-size: 16px;
+  padding: 0 3.125%;
+}
+.rp-gm-title {
+  font-family: var(--rp-font-ui);
+  font-size: clamp(20px, 6.94cqh, 50px);
+  font-weight: 400;
+  color: var(--rp-accent);
+  line-height: 1.05;
 }
 
-.rp-modal-close {
-  background: rgba(255, 255, 255, 0.08);
-  border: none;
-  color: var(--rp-text);
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  font-size: 18px;
-  cursor: pointer;
+.rp-gm-shell {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: flex;
 }
 
-.rp-modal-body {
-  padding: 14px 16px;
-  overflow-y: auto;
+.rp-gm-nav {
+  width: 21.9%;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  padding: clamp(6px, 2cqh, 18px) 1% clamp(14px, 4.5cqh, 36px) 3.125%;
+  gap: clamp(1px, 0.6cqh, 5px);
+  overflow-y: auto;
+}
+.rp-gm-navbtn {
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: var(--rp-idle-nav);
+  font-family: var(--rp-font-ui);
+  font-size: clamp(12.5px, 3.05cqh, 22px);
+  font-weight: 400;
+  padding: clamp(2px, 0.5cqh, 4px) 2px;
+  cursor: pointer;
+  transition: color 0.1s ease;
+}
+.rp-gm-navbtn:hover { color: var(--rp-hover); }
+.rp-gm-navbtn.active { color: var(--rp-selected); }
+.rp-gm-return { margin-top: auto; color: var(--rp-idle-nav); }
+.rp-gm-return:hover { color: var(--rp-hover); }
+
+.rp-gm-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(4px, 1.5cqh, 12px) clamp(18px, 3.8cqw, 48px) clamp(14px, 4cqh, 34px) clamp(16px, 2.8cqw, 36px);
+  overflow: hidden;
 }
 
+/* Classic Ren'Py teal/cyan scrollbar */
+.rp-gm-body, #rp-nvl-box {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rp-accent) var(--rp-muted);
+}
+.rp-gm-body::-webkit-scrollbar, #rp-nvl-box::-webkit-scrollbar { width: 8px; }
+.rp-gm-body::-webkit-scrollbar-track, #rp-nvl-box::-webkit-scrollbar-track { background: var(--rp-muted); }
+.rp-gm-body::-webkit-scrollbar-thumb, #rp-nvl-box::-webkit-scrollbar-thumb { background: var(--rp-accent); border-radius: 0; }
+.rp-gm-body::-webkit-scrollbar-thumb:hover { background: var(--rp-hover); }
+
+.rp-gm-body {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.5cqh, 14px);
+}
+
+/* ==================== Exact Ren'Py 8 File Slots (Save / Load 3x2 grid) ==================== */
 .rp-slot-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(6px, 1.4cqw, 14px);
 }
-
+.rp-slot-wrap { position: relative; display: flex; flex-direction: column; }
 .rp-slot {
-  background: #182032;
-  border: 1px solid var(--rp-border);
-  border-radius: 10px;
-  padding: 10px 12px;
-  text-align: left;
+  background: rgba(0, 0, 0, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0;
+  padding: clamp(6px, 1.2cqh, 10px);
+  text-align: center;
   color: var(--rp-text);
   cursor: pointer;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 4px;
-  min-height: 76px;
+  font-family: var(--rp-font-ui);
+  transition: border-color 0.1s ease, background 0.1s ease;
 }
-
 .rp-slot:hover, .rp-slot:active {
-  border-color: var(--rp-accent-2);
+  border-color: var(--rp-accent);
+  background: rgba(0, 61, 81, 0.42);
 }
-
-.rp-slot-title { font-size: 12px; font-weight: 700; color: var(--rp-accent-2); }
-.rp-slot-snippet { font-size: 12px; color: #e2e8f0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.rp-slot-time { font-size: 10px; color: var(--rp-muted); margin-top: auto; }
-
-.rp-hist-item {
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-  padding-bottom: 8px;
+.rp-slot-thumb-box {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #555;
+  font-size: clamp(10px, 1.8cqh, 13px);
 }
+.rp-slot-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rp-slot-time { font-size: clamp(9.5px, 1.85cqh, 13.5px); color: var(--rp-idle-small); margin-top: 2px; }
+.rp-slot-title {
+  font-size: clamp(10px, 1.9cqh, 14px);
+  color: #e6e6e6;
+  font-weight: 400;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rp-slot:hover .rp-slot-title { color: var(--rp-hover); }
+.rp-slot-ops {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  gap: 3px;
+  z-index: 2;
+}
+.rp-slot-ops button {
+  width: 22px; height: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(0, 0, 0, 0.78);
+  color: #eaeaea;
+  border-radius: 0;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+.rp-slot-ops button:hover { border-color: var(--rp-accent); color: var(--rp-hover); }
+.rp-slot-ops button.del:hover { border-color: #e06060; color: #ff8e8e; }
 
-.rp-hist-who { font-size: 12px; font-weight: 700; color: #a78bfa; margin-bottom: 2px; }
-.rp-hist-what { font-size: 14px; color: #e2e8f0; line-height: 1.4; }
+.rp-save-pages {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(8px, 1.5cqw, 16px);
+  margin-top: clamp(8px, 2cqh, 18px);
+}
+.rp-page-btn {
+  background: transparent;
+  border: none;
+  color: var(--rp-idle);
+  font-family: var(--rp-font-ui);
+  font-size: clamp(12px, 2.5cqh, 18px);
+  font-weight: 400;
+  padding: 2px 5px;
+  cursor: pointer;
+}
+.rp-page-btn:hover { color: var(--rp-hover); }
+.rp-page-btn.active { color: var(--rp-selected); }
+.rp-page-btn:disabled { color: var(--rp-insensitive); cursor: default; }
 
-.rp-pref-row {
+.rp-save-io {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 2px;
+}
+.rp-save-io button {
+  background: transparent;
+  border: none;
+  color: var(--rp-idle-small);
+  font-family: var(--rp-font-ui);
+  font-size: clamp(10px, 1.9cqh, 13.5px);
+  cursor: pointer;
+}
+.rp-save-io button:hover { color: var(--rp-hover); }
+
+/* ==================== Exact Ren'Py 8 Preferences Screen ==================== */
+.rp-pref-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 2cqw, 28px);
+  margin-bottom: clamp(10px, 2.4cqh, 22px);
+}
+.rp-pref-group-title {
+  color: var(--rp-accent);
+  font-size: clamp(13px, 3.0cqh, 22px);
+  font-weight: 400;
+  margin-bottom: clamp(4px, 0.9cqh, 8px);
+}
+.rp-pref-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  color: var(--rp-idle-nav);
+  font-family: var(--rp-font-ui);
+  font-size: clamp(12px, 2.6cqh, 19px);
+  font-weight: 400;
+  padding: 3px 0;
+  text-align: left;
+  cursor: pointer;
+}
+.rp-pref-opt:hover { color: var(--rp-hover); }
+.rp-pref-opt.selected { color: var(--rp-selected); }
+.rp-pref-mark {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--rp-idle);
+  flex-shrink: 0;
+  background: transparent;
+}
+.rp-pref-mark.radio { border-radius: 50%; }
+.rp-pref-opt.selected .rp-pref-mark {
+  border-color: var(--rp-accent);
+  background: var(--rp-accent);
+}
+.rp-pref-opt:hover .rp-pref-mark { border-color: var(--rp-hover); }
+
+.rp-pref-sliders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 2.2cqh, 18px) clamp(16px, 3.2cqw, 40px);
+}
+.rp-pref-slider-box { display: flex; flex-direction: column; gap: clamp(4px, 0.9cqh, 8px); }
+.rp-pref-slider-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  font-size: 14px;
+  gap: 8px;
+}
+.rp-pref-test-btn {
+  background: transparent;
+  border: none;
+  color: var(--rp-idle-nav);
+  font-family: var(--rp-font-ui);
+  font-size: clamp(11px, 2.1cqh, 15px);
+  cursor: pointer;
+}
+.rp-pref-test-btn:hover { color: var(--rp-hover); }
+
+/* Exact Ren'Py flat thick bar slider + vertical rectangular thumb */
+input[type="range"].rp-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: clamp(12px, 2.2cqh, 18px);
+  background: linear-gradient(
+    90deg,
+    var(--rp-accent) 0%,
+    var(--rp-accent) var(--pct, 50%),
+    var(--rp-muted) var(--pct, 50%),
+    var(--rp-muted) 100%
+  );
+  border: none;
+  border-radius: 0;
+  outline: none;
+  cursor: pointer;
+}
+input[type="range"].rp-slider:hover {
+  background: linear-gradient(
+    90deg,
+    var(--rp-hover) 0%,
+    var(--rp-hover) var(--pct, 50%),
+    var(--rp-hover-muted) var(--pct, 50%),
+    var(--rp-hover-muted) 100%
+  );
+}
+input[type="range"].rp-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: clamp(8px, 1.0cqw, 12px);
+  height: clamp(18px, 3.3cqh, 26px);
+  background: #ffffff;
+  border: 1px solid var(--rp-accent);
+  border-radius: 0;
+  cursor: pointer;
+}
+input[type="range"].rp-slider::-moz-range-thumb {
+  width: clamp(8px, 1.0cqw, 12px);
+  height: clamp(18px, 3.3cqh, 26px);
+  background: #ffffff;
+  border: 1px solid var(--rp-accent);
+  border-radius: 0;
+  cursor: pointer;
 }
 
-.rp-pref-row input[type="range"] {
-  width: 55%;
-  accent-color: var(--rp-accent-2);
+.rp-pref-select {
+  background: rgba(0, 0, 0, 0.72);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0;
+  padding: 4px 8px;
+  font-family: var(--rp-font-ui);
+  font-size: clamp(11px, 2.2cqh, 16px);
 }
 
-.rp-err-box {
-  background: rgba(244, 63, 94, 0.12);
-  border: 1px solid rgba(244, 63, 94, 0.45);
-  border-radius: 10px;
-  padding: 12px;
-  color: #fecdd3;
-  font-family: monospace;
-  font-size: 13px;
+/* ==================== Exact Ren'Py 8 History Screen ==================== */
+.rp-hist-item {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(10px, 2.0cqw, 24px);
+  padding: 2px 0;
+}
+.rp-hist-who {
+  width: 22%;
+  flex-shrink: 0;
+  text-align: right;
+  font-family: var(--rp-font-name);
+  font-size: clamp(12px, 2.9cqh, 21px);
+  font-weight: 700;
+  color: var(--rp-accent);
+}
+.rp-hist-what {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--rp-font-text);
+  font-size: clamp(12px, 2.8cqh, 20px);
+  line-height: 1.38;
+  color: #ffffff;
+}
+
+/* ==================== Exact Ren'Py 8 Help Screen (Tabbed) ==================== */
+.rp-help-tabs {
+  display: flex;
+  gap: clamp(14px, 2.8cqw, 30px);
+  margin-bottom: clamp(8px, 1.8cqh, 16px);
+}
+.rp-help-tab {
+  background: transparent;
+  border: none;
+  color: var(--rp-idle-nav);
+  font-family: var(--rp-font-ui);
+  font-size: clamp(13px, 3.0cqh, 22px);
+  cursor: pointer;
+}
+.rp-help-tab:hover { color: var(--rp-hover); }
+.rp-help-tab.active { color: var(--rp-selected); }
+.rp-help-row {
+  display: flex;
+  align-items: baseline;
+  gap: clamp(12px, 2.2cqw, 24px);
+  font-size: clamp(12px, 2.6cqh, 19px);
+  padding: 3px 0;
+}
+.rp-help-key {
+  width: 28%;
+  flex-shrink: 0;
+  text-align: right;
+  color: var(--rp-accent);
+  font-weight: 400;
+}
+.rp-help-desc { flex: 1; color: #ffffff; }
+
+/* ==================== Exact Ren'Py 8 About Screen ==================== */
+.rp-about-wrap {
+  font-size: clamp(12.5px, 2.9cqh, 21px);
+  line-height: 1.5;
+  color: #ffffff;
+  max-width: 720px;
+}
+.rp-about-title {
+  color: var(--rp-accent);
+  font-size: clamp(16px, 3.6cqh, 26px);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.rp-about-ver { color: var(--rp-idle-small); margin-bottom: 14px; }
+.rp-about-wrap a { color: var(--rp-accent); text-decoration: none; }
+.rp-about-wrap a:hover { color: var(--rp-hover); text-decoration: underline; }
+
+/* ==================== Gallery & Achievements (Ren'Py flat style) ==================== */
+.rp-gal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(6px, 1.4cqw, 12px);
+}
+.rp-gal-card {
+  background: rgba(0, 0, 0, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  text-align: center;
+  color: #dcdcdc;
+  font-size: clamp(10.5px, 1.9cqh, 14px);
+}
+.rp-gal-card:hover { border-color: var(--rp-accent); color: var(--rp-hover); }
+.rp-gal-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #0d0f13; }
+.rp-gal-card.locked { opacity: 0.50; cursor: default; }
+.rp-gal-card.locked:hover { border-color: rgba(255, 255, 255, 0.14); color: #dcdcdc; }
+.rp-gal-card.locked .rp-gal-ph {
+  width: 100%; aspect-ratio: 16 / 9;
+  background: rgba(255, 255, 255, 0.04);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; color: #777;
+}
+.rp-ach-item {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.42);
+  border-radius: 0;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.rp-ach-item.unlocked { border-left: 3px solid var(--rp-accent); }
+.rp-ach-item.locked { opacity: 0.50; border-left: 3px solid #444; }
+.rp-ach-title { color: var(--rp-accent); font-size: clamp(12.5px, 2.5cqh, 18px); }
+.rp-ach-desc { color: #d8d8d8; font-size: clamp(11px, 2.1cqh, 15px); }
+
+/* ==================== Exact Ren'Py 8 Confirm Dialog ==================== */
+#rp-confirm {
+  position: absolute;
+  inset: 0;
+  z-index: 65;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.65);
+  padding: 16px;
+}
+#rp-confirm.visible { display: flex; }
+.rp-confirm-frame {
+  width: min(560px, 90%);
+  background: rgba(12, 14, 18, 0.94);
+  border: 1px solid var(--rp-accent);
+  border-radius: 0;
+  padding: clamp(20px, 4.5cqh, 36px) clamp(24px, 4.5cqw, 48px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(16px, 3.8cqh, 28px);
+  text-align: center;
+}
+.rp-confirm-msg {
+  font-family: var(--rp-font-ui);
+  font-size: clamp(13px, 3.05cqh, 22px);
+  color: #ffffff;
+  line-height: 1.4;
   white-space: pre-wrap;
-  line-height: 1.45;
 }
+.rp-confirm-btns { display: flex; gap: clamp(40px, 8cqw, 96px); }
+.rp-confirm-btn {
+  background: transparent;
+  border: none;
+  color: var(--rp-idle-nav);
+  font-family: var(--rp-font-ui);
+  font-size: clamp(14px, 3.2cqh, 23px);
+  cursor: pointer;
+}
+.rp-confirm-btn:hover, .rp-confirm-btn:active { color: var(--rp-hover); }
 
+/* Video, Lightbox, Input Modal, Debug Console, Splash */
+#rp-video-layer { position: absolute; inset: 0; z-index: 60; background: #000; display: none; align-items: center; justify-content: center; }
+#rp-video-layer.visible { display: flex; }
+#rp-video-el { width: 100%; height: 100%; object-fit: contain; background: #000; }
+#rp-video-skip { position: absolute; right: 16px; bottom: 16px; padding: 6px 14px; background: rgba(0,0,0,0.75); border: 1px solid var(--rp-accent); color: #fff; font-size: 13px; cursor: pointer; }
+
+#rp-lightbox { position: absolute; inset: 0; z-index: 70; background: rgba(0,0,0,0.94); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 18px; cursor: pointer; }
+#rp-lightbox.visible { display: flex; }
+#rp-lightbox-img { max-width: 96%; max-height: 86%; object-fit: contain; }
+#rp-lightbox-cap { color: #d0d0d0; font-size: 14px; margin-top: 10px; }
+
+#rp-input-modal { position: absolute; inset: 0; z-index: 62; background: rgba(0,0,0,0.68); display: none; align-items: center; justify-content: center; padding: 16px; }
+#rp-input-modal.visible { display: flex; }
+.rp-inp-card { width: min(460px, 92%); background: rgba(12,14,18,0.96); border: 1px solid var(--rp-accent); border-radius: 0; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.rp-inp-prompt { font-size: clamp(14px, 2.8cqh, 20px); color: #ffffff; }
+.rp-inp-field { width: 100%; padding: 9px 12px; background: #000; border: 1px solid rgba(255,255,255,0.28); color: #fff; font-size: 16px; user-select: text; -webkit-user-select: text; }
+.rp-inp-btns { display: flex; justify-content: flex-end; gap: 14px; }
+.rp-inp-btn { background: transparent; border: none; color: var(--rp-idle-nav); font-size: 16px; cursor: pointer; padding: 4px 10px; }
+.rp-inp-btn.primary { color: var(--rp-accent); }
+.rp-inp-btn:hover { color: var(--rp-hover); }
+
+#rp-debug-panel { position: absolute; left: 0; right: 0; top: 0; height: 46%; min-height: 180px; z-index: 52; background: rgba(8,10,14,0.96); border-bottom: 1px solid var(--rp-accent); display: none; flex-direction: column; font-family: ui-monospace, Menlo, Consolas, monospace; }
+#rp-debug-panel.visible { display: flex; }
+.rp-dbg-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px; background: rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.12); }
+.rp-dbg-tabs, .rp-dbg-ops { display: flex; gap: 4px; }
+.rp-dbg-tab, .rp-dbg-ops button { background: transparent; border: 1px solid rgba(255,255,255,0.2); color: #cfcfcf; font-size: 11px; padding: 3px 8px; cursor: pointer; }
+.rp-dbg-tab.active { border-color: var(--rp-accent); color: var(--rp-hover); }
+.rp-dbg-body { flex: 1; overflow-y: auto; padding: 8px; font-size: 11.5px; line-height: 1.45; color: #e2e2e2; white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
+.rp-dbg-line.err { color: #ff8a8a; } .rp-dbg-line.out { color: #a7e8a7; } .rp-dbg-line.sys { color: #8ecae6; }
+.rp-dbg-repl { display: flex; gap: 4px; padding: 5px 8px; border-top: 1px solid rgba(255,255,255,0.12); }
+#rp-dbg-repl-in { flex: 1; background: #000; border: 1px solid rgba(255,255,255,0.25); color: #fff; font-family: inherit; font-size: 12px; padding: 5px 8px; user-select: text; -webkit-user-select: text; }
+#rp-dbg-repl-btn { background: var(--rp-accent); border: none; color: #fff; font-size: 12px; padding: 5px 12px; cursor: pointer; }
+
+.rp-err-box { background: rgba(140,20,24,0.25); border: 1px solid rgba(212,72,72,0.6); padding: 12px; color: #ffd7d7; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.45; }
+.rp-err-copy-btn { margin-top: 8px; align-self: flex-start; padding: 6px 12px; background: rgba(0,0,0,0.65); border: 1px solid var(--rp-accent); color: #fff; cursor: pointer; font-size: 12px; }
+
+/* Custom Screens Layer */
+#rp-screens-layer { position: absolute; inset: 0; pointer-events: none; z-index: 28; }
+.rp-screen-root { position: absolute; inset: 0; pointer-events: none; }
+.rp-screen-root.modal { pointer-events: auto; background: rgba(0,0,0,0.35); }
+.rp-scr-vbox { display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.rp-scr-hbox { display: flex; flex-direction: row; align-items: center; gap: 8px; pointer-events: none; }
+.rp-scr-frame { background: rgba(0,0,0,0.82); border: 1px solid var(--rp-accent); border-radius: 0; padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+.rp-scr-text { font-size: clamp(13px, 2.8cqh, 20px); color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.85); }
+.rp-scr-btn { pointer-events: auto; background: rgba(0,0,0,0.75); border: 1px solid rgba(255,255,255,0.22); border-radius: 0; color: #eaeaea; padding: 7px 16px; font-family: var(--rp-font-ui); font-size: clamp(12px, 2.4cqh, 18px); cursor: pointer; }
+.rp-scr-btn:hover, .rp-scr-btn:active { color: var(--rp-hover); border-color: var(--rp-accent); }
+.rp-scr-img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+.rp-scr-imgbtn { cursor: pointer; pointer-events: auto; }
+.rp-scr-input { pointer-events: auto; padding: 6px 10px; background: rgba(0,0,0,0.85); border: 1px solid rgba(255,255,255,0.3); color: #fff; font-size: clamp(13px, 2.2cqh, 17px); user-select: text; -webkit-user-select: text; }
+.rp-scr-bar { width: min(260px, 60vw); height: 14px; background: var(--rp-muted); border: none; }
+.rp-scr-bar-fill { height: 100%; background: var(--rp-accent); }
+.rp-scr-viewport { pointer-events: auto; overflow-y: auto; max-height: 62vh; max-width: 92vw; display: flex; flex-direction: column; gap: 6px; padding: 6px; }
+
+/* Boot Splash */
+#rp-splash { position: absolute; inset: 0; z-index: 95; background: #000000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; transition: opacity 0.28s ease; }
+#rp-splash.gone { opacity: 0; pointer-events: none; }
+.rp-splash-title { font-size: clamp(20px, 4.5cqh, 36px); font-weight: 400; color: var(--rp-accent); }
+.rp-splash-bar { width: min(180px, 44%); height: 3px; background: var(--rp-muted); overflow: hidden; }
+.rp-splash-bar > div { width: 45%; height: 100%; background: var(--rp-accent); animation: rp-splash-move 0.9s ease-in-out infinite alternate; }
+@keyframes rp-splash-move { from { transform: translateX(-10%); } to { transform: translateX(135%); } }
+
+/* Portrait Mobile Responsive Adaptation */
 @media (max-aspect-ratio: 1/1) {
-  #rp-stage {
-    max-width: 100vw;
-    max-height: 100vh;
-    aspect-ratio: auto;
-  }
-  .rp-char {
-    height: 70%;
-    max-width: 78%;
-  }
-  .rp-mm-panel {
-    width: 82%;
-    margin-left: 9%;
-  }
-  #rp-dialogue-wrap {
-    left: 2.5%;
-    right: 2.5%;
-    bottom: 2%;
-  }
-  #rp-textbox {
-    min-height: 138px;
-    padding: 12px 14px 36px;
-  }
+  #rp-stage { max-width: 100vw; max-height: 100vh; aspect-ratio: auto; }
+  .rp-char { height: 70%; max-width: 78%; }
+  #rp-namebox { margin-left: 5%; font-size: 18px; }
+  #rp-textbox { height: auto; min-height: 148px; padding: 14px 5% 38px 5%; }
+  #rp-text { font-size: 15px; }
+  #rp-side-portrait { height: 96%; max-width: 24%; opacity: 0.95; }
+  #rp-ctc { right: 5%; bottom: 34px; }
+  #rp-quickmenu { max-width: 96%; bottom: 18px; }
+  #rp-quick-utils { bottom: 2px; right: 8px; }
+  .rp-choice-btn { width: 92%; font-size: 15px; }
+  .rp-mm-overlay { background: linear-gradient(90deg, rgba(0,0,0,0.86) 0%, rgba(0,0,0,0.72) 55%, rgba(0,0,0,0.22) 100%); }
+  .rp-mm-rail { width: 66%; padding-left: 7%; }
+  .rp-mm-btn { font-size: 18px; }
+  .rp-mm-brand { right: 6%; top: 7%; bottom: auto; max-width: 88%; }
+  .rp-gm-bg { background: rgba(0, 0, 0, 0.90); }
+  .rp-gm-header { height: 54px; padding: 0 16px; }
+  .rp-gm-title { font-size: 26px; }
+  .rp-gm-shell { flex-direction: column; }
+  .rp-gm-nav { width: 100%; flex-direction: row; flex-wrap: wrap; padding: 6px 12px 10px; gap: 4px 12px; border-bottom: 1px solid rgba(0, 153, 204, 0.25); }
+  .rp-gm-navbtn { font-size: 14px; }
+  .rp-gm-return { margin-top: 0; margin-left: auto; }
+  .rp-gm-content { padding: 12px 14px; }
+  .rp-slot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rp-pref-cols { grid-template-columns: 1fr; }
+  .rp-pref-sliders { grid-template-columns: 1fr; }
+  .rp-gal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rp-hist-who, .rp-nvl-who { width: 28%; }
 }

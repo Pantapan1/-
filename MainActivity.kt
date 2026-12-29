@@ -21,6 +21,9 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import androidx.core.view.WindowCompat
+import com.chaquo.python.Python
+import com.chaquo.python.android.AndroidPlatform
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -39,7 +42,9 @@ class MainActivity : AppCompatActivity() {
 
     private var pendingProjectId: String? = null
     private var pendingIsAudio: Boolean = false
+    private var pendingAssetKind: String = "image"
     private var pendingExportFile: File? = null
+    private var pendingPkcs12Password: String = ""
 
     private val pickMediaLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -47,14 +52,21 @@ class MainActivity : AppCompatActivity() {
         val id = pendingProjectId ?: return@registerForActivityResult
         if (uri == null) return@registerForActivityResult
         try {
-            val name = queryFileName(uri) ?: if (pendingIsAudio) "track.mp3" else "image.png"
+            val fallbackName = when (pendingAssetKind) {
+                "audio" -> "track.mp3"
+                "font" -> "font.ttf"
+                "video" -> "clip.mp4"
+                else -> "image.png"
+            }
+            val name = queryFileName(uri) ?: fallbackName
             val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
                 ?: throw IOException("Не удалось прочитать выбранный файл")
-            val rel = store.saveImportedMedia(id, name, bytes, pendingIsAudio)
+            val rel = store.saveImportedAsset(id, name, bytes, pendingAssetKind)
             bridge.emitEvent("mediaImported", JSONObject().apply {
                 put("projectId", id)
                 put("path", rel)
-                put("isAudio", pendingIsAudio)
+                put("kind", pendingAssetKind)
+                put("isAudio", pendingAssetKind == "audio")
             })
         } catch (e: Exception) {
             Toast.makeText(this, "Ошибка импорта: ${e.message}", Toast.LENGTH_LONG).show()
@@ -77,6 +89,55 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
+
+    private val importPkcs12Launcher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        try {
+            val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: throw IOException("Не удалось прочитать keystore")
+            val fp = AlignedZipAndSigner.importPkcs12Keystore(File(filesDir, "signing"), bytes, pendingPkcs12Password)
+            pendingPkcs12Password = ""
+            bridge.emitEvent("signingKeyImported", JSONObject().put("fingerprint", fp))
+            Toast.makeText(this, "Keystore PKCS#12 импортирован", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            pendingPkcs12Password = ""
+            Toast.makeText(this, "Ошибка keystore: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private val importSigningKeyLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        try {
+            val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: throw IOException("Не удалось прочитать ZIP ключа")
+            val fp = AlignedZipAndSigner.importIdentityZip(File(filesDir, "signing"), bytes)
+            bridge.emitEvent("signingKeyImported", JSONObject().put("fingerprint", fp))
+            Toast.makeText(this, "Ключ подписи импортирован", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Ошибка импорта ключа: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private val importProjectZipLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        try {
+            val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: throw IOException("Не удалось прочитать ZIP проекта")
+            val meta = store.importProjectZip(bytes)
+            bridge.emitEvent("projectImported", JSONObject().put("project", meta))
+            Toast.makeText(this, "Проект импортирован: ${meta.optString("title")}", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Ошибка импорта проекта: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
     private val saveExportLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("*/*")
     ) { uri ->
@@ -96,10 +157,11 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.parseColor("#0b0f1a")
-        window.navigationBarColor = Color.parseColor("#0b0f1a")
-        window.decorView.setBackgroundColor(Color.parseColor("#0b0f1a"))
+        applySystemBars(isDark = false)
 
+        if (!Python.isStarted()) {
+            try { Python.start(AndroidPlatform(applicationContext)) } catch (_: Throwable) {}
+        }
         store = ProjectStore(this)
         store.ensureDemoProject()
         runtimeHelper = CloudAndRuntimeHelper(this)
@@ -107,7 +169,7 @@ class MainActivity : AppCompatActivity() {
         desktopPacker = DesktopPacker(store, runtimeHelper)
 
         webView = WebView(this).apply {
-            setBackgroundColor(Color.parseColor("#0b0f1a"))
+            setBackgroundColor(Color.parseColor("#ebebeb"))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
@@ -260,7 +322,7 @@ class MainActivity : AppCompatActivity() {
             l.endsWith(".js") || l.endsWith(".mjs") -> "application/javascript"
             l.endsWith(".css") -> "text/css"
             l.endsWith(".json") -> "application/json"
-            l.endsWith(".rpy") || l.endsWith(".txt") -> "text/plain"
+            l.endsWith(".rpy") || l.endsWith(".py") || l.endsWith(".txt") -> "text/plain"
             l.endsWith(".png") -> "image/png"
             l.endsWith(".jpg") || l.endsWith(".jpeg") -> "image/jpeg"
             l.endsWith(".webp") -> "image/webp"
@@ -270,15 +332,56 @@ class MainActivity : AppCompatActivity() {
             l.endsWith(".ogg") -> "audio/ogg"
             l.endsWith(".wav") -> "audio/wav"
             l.endsWith(".m4a") -> "audio/mp4"
+            l.endsWith(".mp4") -> "video/mp4"
+            l.endsWith(".webm") -> "video/webm"
+            l.endsWith(".ttf") -> "font/ttf"
+            l.endsWith(".otf") -> "font/otf"
+            l.endsWith(".woff") -> "font/woff"
+            l.endsWith(".woff2") -> "font/woff2"
             else -> "application/octet-stream"
         }
     }
 
+    fun applySystemBars(isDark: Boolean) {
+        val barColor = Color.parseColor(if (isDark) "#252526" else "#f5f5f5")
+        val bgColor = Color.parseColor(if (isDark) "#1c1c1c" else "#ebebeb")
+        window.statusBarColor = barColor
+        window.navigationBarColor = barColor
+        window.decorView.setBackgroundColor(bgColor)
+        if (::webView.isInitialized) webView.setBackgroundColor(bgColor)
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = !isDark
+        controller.isAppearanceLightNavigationBars = !isDark
+    }
+
     fun openMediaPicker(projectId: String, isAudio: Boolean) {
+        openAssetPicker(projectId, if (isAudio) "audio" else "image")
+    }
+
+    fun openAssetPicker(projectId: String, kind: String) {
         pendingProjectId = projectId
-        pendingIsAudio = isAudio
-        val mime = if (isAudio) arrayOf("audio/*") else arrayOf("image/*")
+        pendingAssetKind = kind
+        pendingIsAudio = (kind == "audio")
+        val mime = when (kind) {
+            "audio" -> arrayOf("audio/*")
+            "video" -> arrayOf("video/*")
+            "font" -> arrayOf("font/*", "application/x-font-ttf", "application/font-sfnt", "application/octet-stream", "*/*")
+            else -> arrayOf("image/*")
+        }
         pickMediaLauncher.launch(mime)
+    }
+
+    fun openImportPkcs12Picker(password: String) {
+        pendingPkcs12Password = password
+        importPkcs12Launcher.launch(arrayOf("application/x-pkcs12", "application/octet-stream", "*/*"))
+    }
+
+    fun openImportSigningKeyPicker() {
+        importSigningKeyLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+    }
+
+    fun openImportProjectZipPicker() {
+        importProjectZipLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
     }
 
     fun openIconPicker(projectId: String) {

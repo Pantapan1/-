@@ -10,6 +10,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
+import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.PrivateKey
 import java.security.SecureRandom
@@ -24,6 +25,9 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.zip.CRC32
 import java.util.zip.Deflater
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 /**
  * Упаковщик выровненных ZIP/APK с сохранением resources.arsc без сжатия (выравнивание 4 байта)
@@ -87,6 +91,87 @@ object AlignedZipAndSigner {
         keyFile.writeBytes(kp.private.encoded)
         certFile.writeBytes(certDer)
         return SigningIdentity(kp.private, cert, certDer, kp.public.encoded)
+    }
+
+
+    fun getIdentityFingerprint(signingDir: File): String {
+        val id = loadOrCreateIdentity(signingDir)
+        val sha = MessageDigest.getInstance("SHA-256").digest(id.certDer)
+        return sha.joinToString(":") { "%02X".format(it) }
+    }
+
+    fun exportIdentityZip(signingDir: File, outFile: File): File {
+        loadOrCreateIdentity(signingDir)
+        val keyFile = File(signingDir, "renpocket_user.pk8")
+        val certFile = File(signingDir, "renpocket_user.der")
+        outFile.parentFile?.mkdirs()
+        ZipOutputStream(FileOutputStream(outFile)).use { zos ->
+            zos.putNextEntry(ZipEntry("renpocket_user.pk8"))
+            zos.write(keyFile.readBytes())
+            zos.closeEntry()
+            zos.putNextEntry(ZipEntry("renpocket_user.der"))
+            zos.write(certFile.readBytes())
+            zos.closeEntry()
+        }
+        return outFile
+    }
+
+    fun importIdentityZip(signingDir: File, zipBytes: ByteArray): String {
+        var pk8: ByteArray? = null
+        var der: ByteArray? = null
+        ZipInputStream(zipBytes.inputStream()).use { zis ->
+            while (true) {
+                val ze = zis.nextEntry ?: break
+                if (ze.isDirectory) continue
+                val name = ze.name.substringAfterLast("/")
+                when (name) {
+                    "renpocket_user.pk8" -> pk8 = zis.readBytes()
+                    "renpocket_user.der" -> der = zis.readBytes()
+                }
+            }
+        }
+        val kBytes = pk8 ?: throw IllegalArgumentException("В архиве нет файла renpocket_user.pk8")
+        val cBytes = der ?: throw IllegalArgumentException("В архиве нет файла renpocket_user.der")
+        val kf = KeyFactory.getInstance("RSA")
+        val priv = kf.generatePrivate(PKCS8EncodedKeySpec(kBytes))
+        val cf = CertificateFactory.getInstance("X.509")
+        val cert = cf.generateCertificate(cBytes.inputStream()) as X509Certificate
+        // Validate key pair actually matches certificate public key
+        val probe = "renpocket-verify".toByteArray(Charsets.UTF_8)
+        val s = Signature.getInstance("SHA256withRSA")
+        s.initSign(priv); s.update(probe)
+        val sig = s.sign()
+        val v = Signature.getInstance("SHA256withRSA")
+        v.initVerify(cert.publicKey); v.update(probe)
+        require(v.verify(sig)) { "Приватный ключ не соответствует сертификату!" }
+        signingDir.mkdirs()
+        File(signingDir, "renpocket_user.pk8").writeBytes(kBytes)
+        File(signingDir, "renpocket_user.der").writeBytes(cBytes)
+        val sha = MessageDigest.getInstance("SHA-256").digest(cert.encoded)
+        return sha.joinToString(":") { "%02X".format(it) }
+    }
+
+
+    fun importPkcs12Keystore(signingDir: File, p12Bytes: ByteArray, password: String): String {
+        val ks = KeyStore.getInstance("PKCS12")
+        val pwd = password.toCharArray()
+        ks.load(p12Bytes.inputStream(), pwd)
+        val aliases = ks.aliases()
+        var chosenAlias: String? = null
+        while (aliases.hasMoreElements()) {
+            val a = aliases.nextElement()
+            if (ks.isKeyEntry(a)) { chosenAlias = a; break }
+        }
+        val alias = chosenAlias ?: throw IllegalArgumentException("В keystore не найден приватный ключ")
+        val priv = ks.getKey(alias, pwd) as? PrivateKey
+            ?: throw IllegalArgumentException("Не удалось извлечь приватный ключ (проверьте пароль)")
+        val cert = ks.getCertificate(alias) as? X509Certificate
+            ?: throw IllegalArgumentException("В keystore нет сертификата X.509 для $alias")
+        signingDir.mkdirs()
+        File(signingDir, "renpocket_user.pk8").writeBytes(priv.encoded)
+        File(signingDir, "renpocket_user.der").writeBytes(cert.encoded)
+        val sha = MessageDigest.getInstance("SHA-256").digest(cert.encoded)
+        return sha.joinToString(":") { "%02X".format(it) }
     }
 
     fun writeAndSignApk(

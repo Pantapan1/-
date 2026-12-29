@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("com.chaquo.python")
 }
 
 android {
@@ -11,8 +12,12 @@ android {
         applicationId = "com.renpocket.studio"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 12
+        versionName = "3.12"
+
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     buildTypes {
@@ -25,7 +30,7 @@ android {
     }
 
     androidResources {
-        noCompress += listOf("apk", "exe", "bin", "png", "jpg", "webp", "ogg", "mp3", "wav")
+        noCompress += listOf("apk", "exe", "bin", "so", "imy", "png", "jpg", "webp", "ogg", "mp3", "wav", "mp4", "webm", "ttf", "otf", "woff", "woff2")
     }
 
     compileOptions {
@@ -39,6 +44,13 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.11"
+        buildPython("python3.11")
     }
 }
 
