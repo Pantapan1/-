@@ -100,6 +100,8 @@ jobs:
           cp index.html "$ROOT/app/src/main/assets/studio/index.html"
           cp ide.css "$ROOT/app/src/main/assets/studio/ide.css"
           cp ide.js "$ROOT/app/src/main/assets/studio/ide.js"
+          cp blocks.css "$ROOT/app/src/main/assets/studio/blocks.css"
+          cp blocks.js "$ROOT/app/src/main/assets/studio/blocks.js"
           cp renpocket_engine.js "$ROOT/app/src/main/assets/studio/renpocket_engine.js"
 
           # Shared player engine + CPython host for live preview & desktop exports
