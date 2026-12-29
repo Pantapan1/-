@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>RenPocket Studio</title>
+  <link rel="stylesheet" href="ide.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Header -->
+    <header id="topbar">
+      <div class="tb-left">
+        <div class="brand-dot"></div>
+        <div class="tb-titles">
+          <div id="tb-project-name" class="tb-name">RenPocket Studio</div>
+          <div id="tb-save-state" class="tb-sub">Готово</div>
+        </div>
+      </div>
+      <div class="tb-actions">
+        <button id="btn-top-run" class="btn-run" title="Запустить новеллу">
+          <svg viewBox="0 0 24 24" class="ico"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg>
+          <span>Пуск</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Views -->
+    <main id="views">
+      <!-- TAB 1: PROJECTS -->
+      <section id="view-projects" class="view active">
+        <div class="section-head">
+          <h2>Проекты</h2>
+          <button id="btn-new-project" class="btn-primary btn-sm">
+            <svg viewBox="0 0 24 24" class="ico"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Новый</span>
+          </button>
+        </div>
+        <div id="projects-list" class="card-list"></div>
+      </section>
+
+      <!-- TAB 2: CODE EDITOR -->
+      <section id="view-code" class="view">
+        <div class="editor-toolbar-top">
+          <div class="file-tabs" id="file-tabs"></div>
+          <div class="file-ops">
+            <button id="btn-add-file" class="icon-btn" title="Новый файл .rpy">
+              <svg viewBox="0 0 24 24" class="ico"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="12" x2="12" y2="18"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+            </button>
+            <button id="btn-rename-file" class="icon-btn" title="Переименовать файл">
+              <svg viewBox="0 0 24 24" class="ico"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            </button>
+            <button id="btn-delete-file" class="icon-btn danger" title="Удалить файл">
+              <svg viewBox="0 0 24 24" class="ico"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            </button>
+            <button id="btn-undo" class="icon-btn" title="Отменить">
+              <svg viewBox="0 0 24 24" class="ico"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+            </button>
+            <button id="btn-redo" class="icon-btn" title="Повторить">
+              <svg viewBox="0 0 24 24" class="ico"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="lint-bar" class="lint-bar ok">
+          <span id="lint-text">Синтаксис в порядке</span>
+          <button id="btn-lint-details" class="link-btn hidden">Показать</button>
+        </div>
+
+        <div class="editor-shell">
+          <div id="line-numbers" class="line-numbers" aria-hidden="true">1</div>
+          <textarea id="code-editor" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="# Пишите сценарий в стиле Ren'Py..."></textarea>
+        </div>
+
+        <!-- Mobile Keyboard Snippet Bar -->
+        <div id="snippet-bar" class="snippet-bar">
+          <button class="snip" data-snip="    ">⇥ 4п</button>
+          <button class="snip" data-snip='""' data-cursor="-1">"…"</button>
+          <button class="snip" data-snip="label scene_new:\n    ">label</button>
+          <button class="snip" data-snip="scene bg rooftop with fade\n">scene</button>
+          <button class="snip" data-snip="show rin neutral at center\n">show</button>
+          <button class="snip" data-snip="hide rin\n">hide</button>
+          <button class="snip" data-snip='menu:\n    "Вариант 1":\n        jump start\n    "Вариант 2":\n        return\n'>menu</button>
+          <button class="snip" data-snip="if trust >= 1:\n    \nelse:\n    ">if/else</button>
+          <button class="snip" data-snip="$ score += 1\n">$ var</button>
+          <button class="snip" data-snip="jump start\n">jump</button>
+          <button class="snip" data-snip="call ">call</button>
+          <button class="snip" data-snip='play music "audio/theme.mp3" fadein 1.0\n'>music</button>
+          <button class="snip" data-snip='centered "{b}Глава 1{/b}"\n'>center</button>
+          <button class="snip" data-snip='notify "Событие"\n'>notify</button>
+          <button class="snip" data-snip="return\n">return</button>
+          <button class="snip snip-run" id="btn-run-label">▶ С метки</button>
+        </div>
+      </section>
+
+      <!-- TAB 3: ASSETS -->
+      <section id="view-assets" class="view">
+        <div class="section-head">
+          <h2>Ассеты проекта</h2>
+        </div>
+
+        <div class="icon-card">
+          <img id="asset-icon-preview" class="app-icon-thumb" src="" alt="icon" />
+          <div class="icon-meta">
+            <div class="card-title">Иконка игры</div>
+            <div class="card-sub">Используется при экспорте в APK</div>
+          </div>
+          <button id="btn-pick-icon" class="btn-secondary btn-sm">Сменить</button>
+        </div>
+
+        <div class="asset-actions-row">
+          <button id="btn-import-img" class="btn-primary">
+            <svg viewBox="0 0 24 24" class="ico"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <span>+ Картинка</span>
+          </button>
+          <button id="btn-import-audio" class="btn-secondary">
+            <svg viewBox="0 0 24 24" class="ico"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <span>+ Аудио</span>
+          </button>
+        </div>
+
+        <div class="filter-chips">
+          <button class="chip active" data-filter="all">Все</button>
+          <button class="chip" data-filter="images">Картинки</button>
+          <button class="chip" data-filter="audio">Аудио</button>
+        </div>
+
+        <div id="assets-grid" class="assets-grid"></div>
+      </section>
+
+      <!-- TAB 4: LIVE PREVIEW PLAYER -->
+      <section id="view-player" class="view">
+        <div class="player-bar">
+          <select id="preview-label-select" class="select-sm">
+            <option value="">С главного меню</option>
+          </select>
+          <button id="btn-preview-start" class="btn-primary btn-sm">Старт</button>
+          <button id="btn-preview-reload" class="btn-secondary btn-sm">↻</button>
+          <button id="btn-preview-full" class="icon-btn" title="На весь экран">
+            <svg viewBox="0 0 24 24" class="ico"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          </button>
+        </div>
+        <div id="preview-wrap" class="preview-wrap">
+          <iframe id="preview-frame" title="Live Preview" allow="autoplay"></iframe>
+        </div>
+      </section>
+
+      <!-- TAB 5: EXPORT -->
+      <section id="view-export" class="view">
+        <div class="section-head">
+          <h2>Экспорт и сборка</h2>
+        </div>
+
+        <!-- Project Meta Card -->
+        <div class="panel">
+          <div class="panel-title">Параметры билда</div>
+          <div class="form-grid">
+            <label class="field">
+              <span>Название игры</span>
+              <input id="meta-title" type="text" placeholder="Моя новелла" />
+            </label>
+            <label class="field">
+              <span>Package ID (Android)</span>
+              <input id="meta-pkg" type="text" placeholder="com.renpocket.mygame" />
+            </label>
+            <div class="form-row-2">
+              <label class="field">
+                <span>Версия</span>
+                <input id="meta-ver" type="text" placeholder="1.0.0" />
+              </label>
+              <label class="field">
+                <span>Код сборки</span>
+                <input id="meta-vercode" type="number" min="1" value="1" />
+              </label>
+            </div>
+            <label class="field">
+              <span>Ориентация APK</span>
+              <select id="meta-orient">
+                <option value="landscape">Альбомная (горизонтально)</option>
+                <option value="portrait">Портретная (вертикально)</option>
+                <option value="auto">Автоматически</option>
+              </select>
+            </label>
+          </div>
+          <button id="btn-save-meta" class="btn-secondary btn-full">Сохранить параметры</button>
+        </div>
+
+        <!-- Progress box -->
+        <div id="export-progress" class="panel progress-panel hidden">
+          <div class="progress-head">
+            <span id="export-prog-msg">Сборка...</span>
+            <span id="export-prog-pct">0%</span>
+          </div>
+          <div class="progress-track"><div id="export-prog-fill" class="progress-fill"></div></div>
+        </div>
+
+        <!-- Offline direct exports inside app -->
+        <div class="export-cards">
+          <div class="export-card">
+            <div class="ec-head">
+              <div>
+                <div class="ec-title">Android APK</div>
+                <div class="ec-sub">Локальная сборка с подписью v1 + v2 + v3 и выровненным resources.arsc</div>
+              </div>
+              <span class="badge badge-offline" id="rt-badge-apk">Офлайн</span>
+            </div>
+            <button class="btn-primary btn-full" data-export="apk">Собрать APK в приложении</button>
+          </div>
+
+          <div class="export-card">
+            <div class="ec-head">
+              <div>
+                <div class="ec-title">Windows EXE (x64)</div>
+                <div class="ec-sub">Одиночный .exe с контейнером RNPKDATA (запуск окна через Edge/Chrome)</div>
+              </div>
+              <span class="badge badge-offline" id="rt-badge-exe">Офлайн</span>
+            </div>
+            <button class="btn-primary btn-full" data-export="exe">Собрать Windows .exe</button>
+          </div>
+
+          <div class="export-card">
+            <div class="ec-head">
+              <div>
+                <div class="ec-title">Linux x86_64</div>
+                <div class="ec-sub">ZIP с нативным бинарником (права 0755) и run.sh</div>
+              </div>
+              <span class="badge badge-offline" id="rt-badge-linux">Офлайн</span>
+            </div>
+            <button class="btn-primary btn-full" data-export="linux">Собрать Linux (ZIP)</button>
+          </div>
+
+          <div class="export-card">
+            <div class="ec-head">
+              <div>
+                <div class="ec-title">Web HTML5 и Ren'Py</div>
+                <div class="ec-sub">Экспорт для браузера, itch.io или переноса в настольный Ren'Py 8</div>
+              </div>
+              <span class="badge badge-instant">Мгновенно</span>
+            </div>
+            <div class="btn-grid-3">
+              <button class="btn-secondary btn-sm" data-export="web">Web ZIP</button>
+              <button class="btn-secondary btn-sm" data-export="html">1 HTML</button>
+              <button class="btn-secondary btn-sm" data-export="renpy">Ren'Py</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Built Files History -->
+        <div class="panel">
+          <div class="panel-head-row">
+            <div class="panel-title">Готовые сборки</div>
+            <button id="btn-refresh-exports" class="link-btn">Обновить</button>
+          </div>
+          <div id="exports-history" class="exports-history"></div>
+        </div>
+
+        <!-- Optional Runtime Updater & Cloud GitHub Actions -->
+        <details class="panel">
+          <summary class="panel-summary">Шаблоны и облачный GitHub Actions (опционально)</summary>
+          <div class="details-body">
+            <div id="runtime-status-list" class="rt-status-list"></div>
+            <div class="divider"></div>
+            <div class="panel-title-sm">Обновить шаблон по HTTPS-ссылке</div>
+            <select id="rt-dl-name" class="field-input">
+              <option value="player_template.apk">player_template.apk</option>
+              <option value="runner_win.exe">runner_win.exe</option>
+              <option value="runner_linux">runner_linux</option>
+            </select>
+            <input id="rt-dl-url" type="url" class="field-input" placeholder="https://.../runner_win.exe" />
+            <button id="btn-dl-runtime" class="btn-secondary btn-full">Скачать шаблон</button>
+
+            <div class="divider"></div>
+            <div class="panel-title-sm">Запустить workflow в GitHub Actions</div>
+            <input id="gh-repo" type="text" class="field-input" placeholder="owner/repo" />
+            <div class="form-row-2">
+              <input id="gh-wf" type="text" class="field-input" value="build.yml" placeholder="build.yml" />
+              <input id="gh-branch" type="text" class="field-input" value="main" placeholder="main" />
+            </div>
+            <input id="gh-token" type="password" class="field-input" placeholder="GitHub PAT (actions:write)" />
+            <button id="btn-cloud-dispatch" class="btn-secondary btn-full">Отправить сборку в облако</button>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav id="bottom-nav">
+      <button class="nav-btn active" data-tab="projects">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <span>Проекты</span>
+      </button>
+      <button class="nav-btn" data-tab="code">
+        <svg viewBox="0 0 24 24" class="ico"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        <span>Код</span>
+      </button>
+      <button class="nav-btn" data-tab="assets">
+        <svg viewBox="0 0 24 24" class="ico"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span>Ассеты</span>
+      </button>
+      <button class="nav-btn" data-tab="player">
+        <svg viewBox="0 0 24 24" class="ico"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span>Плеер</span>
+      </button>
+      <button class="nav-btn" data-tab="export">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Экспорт</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Generic Modal -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span id="modal-title">Окно</span>
+        <button id="modal-close" class="icon-btn">×</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="renpocket_engine.js"></script>
+  <script src="ide.js"></script>
+</body>
+</html>

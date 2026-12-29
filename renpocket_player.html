@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>RenPocket Visual Novel</title>
+  <link rel="stylesheet" href="renpocket_player.css" />
+</head>
+<body>
+  <div id="rp-root">
+    <div id="rp-stage">
+      <div id="rp-bg-prev"></div>
+      <div id="rp-bg-layer"></div>
+      <div id="rp-chars-layer"></div>
+      <div id="rp-flash-layer"></div>
+      <div id="rp-click-catch"></div>
+
+      <div id="rp-centered"><div id="rp-centered-text"></div></div>
+      <div id="rp-notify"></div>
+
+      <div id="rp-choices"></div>
+
+      <div id="rp-dialogue-wrap">
+        <div id="rp-namebox"></div>
+        <div id="rp-textbox">
+          <div id="rp-text"></div>
+          <div id="rp-ctc"></div>
+          <div id="rp-quickmenu">
+            <button class="rp-qbtn" data-act="rollback">Назад</button>
+            <button class="rp-qbtn" data-act="history">История</button>
+            <button class="rp-qbtn" data-act="skip">Пропуск</button>
+            <button class="rp-qbtn" data-act="auto">Авто</button>
+            <button class="rp-qbtn" data-act="qsave">Б.Сохр</button>
+            <button class="rp-qbtn" data-act="qload">Б.Загр</button>
+            <button class="rp-qbtn" data-act="save">Сохр</button>
+            <button class="rp-qbtn" data-act="load">Загр</button>
+            <button class="rp-qbtn" data-act="prefs">Настр</button>
+            <button class="rp-qbtn" data-act="menu">Меню</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="rp-main-menu">
+        <div class="rp-mm-panel">
+          <div class="rp-mm-title" id="rp-mm-title">Visual Novel</div>
+          <div class="rp-mm-version" id="rp-mm-version">v1.0.0</div>
+          <button class="rp-mm-btn" data-mm="start">Начать игру</button>
+          <button class="rp-mm-btn" data-mm="load">Загрузить</button>
+          <button class="rp-mm-btn" data-mm="prefs">Настройки</button>
+          <button class="rp-mm-btn" data-mm="about">Об игре</button>
+          <button class="rp-mm-btn" data-mm="quit" id="rp-mm-quit" style="display:none;">Выход</button>
+        </div>
+      </div>
+
+      <div id="rp-modal">
+        <div class="rp-modal-card">
+          <div class="rp-modal-head">
+            <span id="rp-modal-title">Окно</span>
+            <button class="rp-modal-close" id="rp-modal-close">×</button>
+          </div>
+          <div class="rp-modal-body" id="rp-modal-body"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="renpocket_engine.js"></script>
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const startLabel = params.get("label") || "";
+      const autoplay = params.get("autoplay") === "1";
+      if (window.__RNPK_INLINE_PROJECT__) {
+        window.RenPocketEngine.boot(window.__RNPK_INLINE_PROJECT__, { startLabel, autoplay });
+      } else {
+        fetch("./project.json", { cache: "no-store" })
+          .then(function (r) {
+            if (!r.ok) throw new Error("Не найден project.json (" + r.status + ")");
+            return r.json();
+          })
+          .then(function (proj) {
+            window.RenPocketEngine.boot(proj, { startLabel, autoplay });
+          })
+          .catch(function (err) {
+            window.RenPocketEngine.showError("Ошибка загрузки проекта:\n" + err.message);
+          });
+      }
+    })();
+  </script>
+</body>
+</html>
