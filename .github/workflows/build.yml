@@ -12,17 +12,38 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install native compilers (Linux + Windows MinGW)
+      - name: Set up Python 3.11 (for Chaquopy native CPython 3.11)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install native compilers and tools (Linux + Windows MinGW)
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc mingw-w64
+          sudo apt-get install -y gcc mingw-w64 curl unzip
 
-      - name: Compile Linux and Windows desktop runners
+      - name: Compile Linux/Windows desktop runners (with Windows icon) and fetch embeddable CPython 3.11
         run: |
           set -e
           mkdir -p _build/desktop
+          python3 -m pip install --quiet pillow || true
+          python3 - <<'PYEOF'
+          try:
+              from PIL import Image
+              img = Image.open("player_ic_launcher.png").convert("RGBA")
+              img.save("_build/desktop/app_icon.ico", format="ICO", sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])
+          except Exception as e:
+              print("ICO generation skipped:", e)
+          PYEOF
+          RES_OBJ=""
+          if [ -f _build/desktop/app_icon.ico ]; then
+            echo '1 ICON "_build/desktop/app_icon.ico"' > _build/desktop/app.rc
+            x86_64-w64-mingw32-windres _build/desktop/app.rc -O coff -o _build/desktop/app_res.o
+            RES_OBJ="_build/desktop/app_res.o"
+          fi
           gcc -O2 -s -Wall -Wextra runner_linux.c -lpthread -o _build/desktop/runner_linux
-          x86_64-w64-mingw32-gcc -O2 -s -Wall -Wextra runner_win.c -o _build/desktop/runner_win.exe -mwindows -lws2_32 -lshell32
+          x86_64-w64-mingw32-gcc -O2 -s -Wall -Wextra runner_win.c $RES_OBJ -o _build/desktop/runner_win.exe -mwindows -lws2_32 -lshell32
+          curl -fsSL "https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip" -o _build/desktop/python_win_embed.zip
           ls -lh _build/desktop/
 
       - name: Assemble Android Gradle project from flat repo
@@ -30,6 +51,7 @@ jobs:
           set -e
           ROOT=_android
           mkdir -p "$ROOT/app/src/main/java/com/renpocket/studio"
+          mkdir -p "$ROOT/app/src/main/python"
           mkdir -p "$ROOT/app/src/main/res/values"
           mkdir -p "$ROOT/app/src/main/res/xml"
           mkdir -p "$ROOT/app/src/main/res/mipmap-xxxhdpi"
@@ -39,31 +61,36 @@ jobs:
           mkdir -p "$ROOT/app/src/main/assets/runtimes"
 
           mkdir -p "$ROOT/player/src/main/java/com/renpocket/game"
+          mkdir -p "$ROOT/player/src/main/python"
           mkdir -p "$ROOT/player/src/main/res/values"
           mkdir -p "$ROOT/player/src/main/res/mipmap-xxxhdpi"
           mkdir -p "$ROOT/player/src/main/assets/game"
+          mkdir -p "$ROOT/app/src/main/res/mipmap-anydpi-v26"
+          mkdir -p "$ROOT/player/src/main/res/mipmap-anydpi-v26"
 
           # Root Gradle files
           cp settings.gradle.kts "$ROOT/settings.gradle.kts"
           cp build.gradle.kts "$ROOT/build.gradle.kts"
           cp gradle.properties "$ROOT/gradle.properties"
 
-          # Player module
+          # Player module (includes embedded Chaquopy CPython 3.11)
           cp player.build.gradle.kts "$ROOT/player/build.gradle.kts"
           cp player_AndroidManifest.xml "$ROOT/player/src/main/AndroidManifest.xml"
           cp player_strings.xml "$ROOT/player/src/main/res/values/strings.xml"
           cp player_ic_launcher.png "$ROOT/player/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
           cp PlayerActivity.kt "$ROOT/player/src/main/java/com/renpocket/game/PlayerActivity.kt"
+          cp rnpk_py_host.py "$ROOT/player/src/main/python/rnpk_py_host.py"
           cp renpocket_player.html "$ROOT/player/src/main/assets/game/index.html"
           cp renpocket_player.css "$ROOT/player/src/main/assets/game/renpocket_player.css"
           cp renpocket_engine.js "$ROOT/player/src/main/assets/game/renpocket_engine.js"
 
-          # Studio module
+          # Studio module (includes embedded Chaquopy CPython 3.11)
           cp app.build.gradle.kts "$ROOT/app/build.gradle.kts"
           cp AndroidManifest.xml "$ROOT/app/src/main/AndroidManifest.xml"
           cp strings.xml "$ROOT/app/src/main/res/values/strings.xml"
           cp file_paths.xml "$ROOT/app/src/main/res/xml/file_paths.xml"
           cp ic_launcher.png "$ROOT/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
+          cp rnpk_py_host.py "$ROOT/app/src/main/python/rnpk_py_host.py"
 
           for kt in MainActivity.kt RenPocketBridge.kt ProjectStore.kt BinaryXmlPatcher.kt AlignedZipAndSigner.kt LocalApkBuilder.kt DesktopPacker.kt CloudAndRuntimeHelper.kt; do
             cp "$kt" "$ROOT/app/src/main/java/com/renpocket/studio/$kt"
@@ -75,22 +102,42 @@ jobs:
           cp ide.js "$ROOT/app/src/main/assets/studio/ide.js"
           cp renpocket_engine.js "$ROOT/app/src/main/assets/studio/renpocket_engine.js"
 
-          # Shared player engine for live preview + Web/EXE/Linux exports
+          # Shared player engine + CPython host for live preview & desktop exports
           cp renpocket_player.html "$ROOT/app/src/main/assets/player/renpocket_player.html"
           cp renpocket_player.css "$ROOT/app/src/main/assets/player/renpocket_player.css"
           cp renpocket_engine.js "$ROOT/app/src/main/assets/player/renpocket_engine.js"
+          cp rnpk_py_host.py "$ROOT/app/src/main/assets/player/rnpk_py_host.py"
           cp player_ic_launcher.png "$ROOT/app/src/main/assets/player/default_icon.png"
 
-          # Demo VN assets
-          cp demo_bg_rooftop.png "$ROOT/app/src/main/assets/demo/demo_bg_rooftop.png"
-          cp demo_bg_night_room.png "$ROOT/app/src/main/assets/demo/demo_bg_night_room.png"
-          cp demo_char_rin_neutral.png "$ROOT/app/src/main/assets/demo/demo_char_rin_neutral.png"
-          cp demo_char_rin_happy.png "$ROOT/app/src/main/assets/demo/demo_char_rin_happy.png"
-          cp demo_char_rin_surprised.png "$ROOT/app/src/main/assets/demo/demo_char_rin_surprised.png"
+          # Clean minimal demo background
+          cp demo_bg_menu.png "$ROOT/app/src/main/assets/demo/demo_bg_menu.png"
 
-          # Desktop runners bundled for offline EXE & Linux export right inside the app
+          # Adaptive icons (Android 8+)
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<resources><color name="ic_launcher_bg">#1D2633</color></resources>' > "$ROOT/app/src/main/res/values/ic_colors.xml"
+          cp "$ROOT/app/src/main/res/values/ic_colors.xml" "$ROOT/player/src/main/res/values/ic_colors.xml"
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">' '  <background android:drawable="@color/ic_launcher_bg"/>' '  <foreground android:drawable="@mipmap/ic_launcher_fg"/>' '</adaptive-icon>' > "$ROOT/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml"
+          cp "$ROOT/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" "$ROOT/player/src/main/res/mipmap-anydpi-v26/ic_launcher.xml"
+          cp ic_launcher.png "$ROOT/app/src/main/res/mipmap-xxxhdpi/ic_launcher_fg.png"
+          cp player_ic_launcher.png "$ROOT/player/src/main/res/mipmap-xxxhdpi/ic_launcher_fg.png"
+
+          # Optional pure-Python pip packages if pip_requirements.txt exists in repo root
+          if [ -f pip_requirements.txt ]; then
+            python3 - <<'PYEOF'
+          pkgs = [ln.strip() for ln in open("pip_requirements.txt", encoding="utf-8") if ln.strip() and not ln.strip().startswith("#")]
+          if pkgs:
+              block = "        pip {\n" + "".join(f'            install("{p}")\n' for p in pkgs) + "        }\n"
+              for gf in ("_android/app/build.gradle.kts", "_android/player/build.gradle.kts"):
+                  s = open(gf, encoding="utf-8").read()
+                  s = s.replace('buildPython("python3.11")', 'buildPython("python3.11")\n' + block)
+                  open(gf, "w", encoding="utf-8").write(s)
+              print("Injected pip packages:", pkgs)
+          PYEOF
+          fi
+
+          # Desktop runners + Windows embeddable CPython 3.11.9 bundled for offline exports
           cp _build/desktop/runner_linux "$ROOT/app/src/main/assets/runtimes/runner_linux"
           cp _build/desktop/runner_win.exe "$ROOT/app/src/main/assets/runtimes/runner_win.exe"
+          cp _build/desktop/python_win_embed.zip "$ROOT/app/src/main/assets/runtimes/python_win_embed.zip"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -103,7 +150,7 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Build Player APK template (for on-device APK export)
+      - name: Build Player APK template (with embedded Chaquopy CPython 3.11)
         working-directory: _android
         run: |
           set -e
